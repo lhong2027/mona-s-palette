@@ -192,7 +192,7 @@ let isTransitioning = false;
 const player = {
     x: 0,
     y: 0,
-    speed: 5,
+    speed: 1.5,
     direction: 0, // 0: 앞, 1: 뒤, 2: 좌, 3: 우
     drawWidth: 26,
     drawHeight: 44,
