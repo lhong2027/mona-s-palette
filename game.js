@@ -94,7 +94,18 @@ const WALK_SHEET = {
 // =====================================================
 // 이미지 미리 불러오기
 // =====================================================
-const playerImg = getImage('assets/character/mona_sheet_.png', (img) => measureFeet(img));
+// 모나 걷기 시트: 물감 단계마다 색이 생김 (그 단계 시트가 없으면 바로 전 단계 시트를 씀)
+const PLAYER_SHEETS = {
+    bw: 'assets/character/mona_sheet_bw.png',
+    red: 'assets/character/mona_sheet_red.png',
+    blue: 'assets/character/mona_sheet_blue.png',
+    color: 'assets/character/mona_sheet_color.png',
+};
+for (const key in PLAYER_SHEETS) getImage(PLAYER_SHEETS[key], (img) => measureFeet(img));
+
+function getPlayerImg() {
+    return getImage(byPaint(PLAYER_SHEETS)());
+}
 const followerImg = getImage('assets/character/mono_sheet_.png', (img) => measureFeet(img));
 
 // 시트마다 "발바닥이 칸 위에서 몇 px 아래에 있는지" 자동으로 재둠
@@ -205,6 +216,8 @@ for (const key in PALETTE_IMAGES) getImage(PALETTE_IMAGES[key]);
 //   lines  = script 대신 대사를 바로 적어도 됨 (배열, 또는 상황별로 다른 배열을 돌려주는 함수)
 //   onEnd  = 대사가 끝난 뒤 실행할 일 (선택)
 //
+// [브금] bgm: 'village' → BGM_TRACKS 이름. 같은 곡이 이어지는 맵끼리는 끊기지 않음
+//
 // [자동 대사] firstEnter: 'scriptName' (처음 한 번) / onEnter: 'scriptName' (매번)
 //
 // [잠긴 문] 포탈에 requires: () => 조건, lockedScript: 'scriptName'
@@ -218,6 +231,7 @@ for (const key in PALETTE_IMAGES) getImage(PALETTE_IMAGES[key]);
 // [맵 변화] mapSrc / maskSrc 자리에 함수를 쓰면 플래그에 따라 다른 그림을 보여줌
 const MAPS = {
     village: {
+        bgm: 'village',
         mapSrc: 'assets/map/village/village.jpg',
         maskSrc: 'assets/map/village/village_marked.png',
         portals: [
@@ -237,6 +251,7 @@ const MAPS = {
         ],
     },
     path1: {
+        bgm: 'village',
         mapSrc: 'assets/map/paths/path1.jpg',
         maskSrc: 'assets/map/paths/path1_marked.png',
         portals: [
@@ -259,6 +274,7 @@ const MAPS = {
         ],
     },
     path2: {
+        bgm: 'village',
         mapSrc: 'assets/map/paths/path2.jpg',
         maskSrc: 'assets/map/paths/path2_marked.png',
         portals: [
@@ -281,6 +297,7 @@ const MAPS = {
         ],
     },
     entrance1: {
+        bgm: 'village',
         mapSrc: 'assets/map/entrance/entrance1.jpg',
         maskSrc: 'assets/map/entrance/entrance1_marked.png',
         portals: [
@@ -304,6 +321,7 @@ const MAPS = {
         ],
     },
     entrance2: {
+        bgm: 'village',
         mapSrc: 'assets/map/entrance/entrance2.jpg',
         maskSrc: 'assets/map/entrance/entrance2_marked.png',
         portals: [
@@ -327,6 +345,7 @@ const MAPS = {
         events: [{ at: [208, 112], script: 'castleSign' }], // 성 앞 표지판
     },
     castle: {
+        bgm: 'castle',
         mapSrc: byPaint({
             bw: 'assets/map/castle/map_castle.jpg',
             red: 'assets/map/castle/castle_red.jpg',
@@ -369,7 +388,7 @@ const MAPS = {
                 portalColor: 'yellow',
                 side: 'any',
                 targetMap: 'room3',
-                requires: () => flags.room1Cleared,
+                requires: () => flags.room2Cleared, // 빨강 → 파랑 → 노랑 순서
                 lockedScript: 'doorLocked',
                 spawnX: 328,
                 spawnY: 1069,
@@ -378,6 +397,7 @@ const MAPS = {
         ],
     },
     room1: {
+        bgm: 'room1',
         mapSrc: byPaint({
             bw: 'assets/map/room1/room1.jpg',
             red: 'assets/map/room1/room1_red.jpg',
@@ -396,6 +416,7 @@ const MAPS = {
         events: [{ at: [124, 108], script: 'appleTree' }], // 사과나무
     },
     room2: {
+        bgm: 'room2',
         mapSrc: byPaint({
             bw: 'assets/map/room2/room2.jpg',
             blue: 'assets/map/room2/room2_blue.jpg',
@@ -418,9 +439,11 @@ const MAPS = {
         ],
     },
     room3: {
-        // 예시: 수정을 조사하면 회색 맵이 컬러 맵으로 바뀜
-        mapSrc: () =>
-            flags.room3Color ? 'assets/map/room3/room3_color.jpg' : 'assets/map/room3/room3.jpg',
+        bgm: 'room3',
+        mapSrc: byPaint({
+            bw: 'assets/map/room3/room3.jpg',
+            color: 'assets/map/room3/room3_color.jpg',
+        }),
         maskSrc: 'assets/map/room3/room3_marked.png',
         portals: [
             {
@@ -432,19 +455,25 @@ const MAPS = {
                 spawnDir: 0,
             },
         ],
+        events: [{ at: [344, 684], script: 'spirit' }], // 보석 (민들레 정령)
+    },
+    mona_room: {
+        bgm: 'mona_room',
+        mapSrc: 'assets/map/mona_room/mona_room.jpg',
+        maskSrc: 'assets/map/mona_room/mona_room_marked.png',
+        firstEnter: 'monaRoomWelcome', // 들어오자마자 안내
+        portals: [
+            // 문: 바로 나가지 않고 확인 대사 (YES → 타이틀)
+            { portalColor: 'cyan', side: 'any', script: 'leaveMonaRoom' },
+        ],
         events: [
-            {
-                at: [344, 684],
-                lines: () =>
-                    flags.room3Color
-                        ? ['*(수정이 따뜻하게 빛나고 있다.)']
-                        : ['*(빛을 잃은 수정이 있다.)', '*(손을 대 보았다...)'],
-                onEnd: () => {
-                    if (flags.room3Color) return;
-                    flags.room3Color = true;
-                    refreshMap(); // 페이드와 함께 맵 그림 교체
-                },
-            },
+            { at: [100, 130], script: 'monaBed' }, // 침대
+            { at: [212, 128], script: 'ketchupShelf' }, // 케첩 선반
+            { at: [260, 128], script: 'mayoShelf' }, // 마요네즈 선반
+            { at: [308, 136], script: 'fridge' }, // 핑크 냉장고
+            { at: [80, 220], script: 'diary' }, // 책상
+            { at: [196, 190], script: 'monoToys' }, // 러그 위 장난감 (낚싯대)
+            { at: [144, 204], script: 'monoToys' }, // 러그 위 장난감 (쥐 인형)
         ],
     },
 };
@@ -457,7 +486,9 @@ function resolveSrc(src) {
 // =====================================================
 // 게임 상태
 // =====================================================
-let gameState = 'title'; // 'title' = 타이틀 화면, 'game' = 게임 중
+// 'boot' = 첫 화면(Press any key), 'title' = 타이틀, 'game' = 게임 중, 'exit' = 종료 안내
+// 'credits' = 엔딩 크레딧
+let gameState = 'boot';
 let blackScreen = false; // true면 맵 대신 검은 화면 (오프닝 나레이션)
 
 // =====================================================
@@ -507,6 +538,7 @@ const follower = {
     moving: false,
     animTick: 0,
     drawHeight: 47, // 시트 한 칸(42x56) → 실제 보이는 키 약 35px
+    detached: false, // true면 모나를 따라오지 않음 (엔딩 컷신)
     followGap: 26, // 모나와의 간격 (모나가 걸어온 길을 따라 잰 픽셀 수, 정수)
     sheet: { ...WALK_SHEET },
 };
@@ -743,6 +775,7 @@ function loadMap(mapKey, spawn, onComplete) {
         }
 
         buildObjects(mapKey);
+        if (mapData.bgm) playBgm(mapData.bgm); // 맵 브금 (같은 곡이면 이어서)
 
         // spawn이 없으면 (맵 그림만 새로 바꿀 때) 플레이어 위치 유지
         if (spawn) {
@@ -831,6 +864,261 @@ function refreshMap() {
 }
 
 // =====================================================
+// 사운드 (음성 / 효과음)
+// =====================================================
+// 브라우저는 키를 한 번 누르기 전에는 소리를 막아 둬요 → 첫 키 입력 때 켜짐
+// M키: 소리 켜기/끄기
+const SOUND_FILES = {
+    // 효과음
+    text: 'assets/sound/sfx/text.mp3', // 기본 대사 소리 (나레이션, 주민 등)
+    palette: 'assets/sound/sfx/palette.mp3', // 팔레트에 새 색이 채워질 때
+    pickup: 'assets/sound/sfx/pickup.mp3', // 물감이 떨어지거나 튀어나올 때
+    choose: 'assets/sound/sfx/choose.mp3', // 선택지 사이를 왔다갔다 할 때
+    click: 'assets/sound/sfx/click.mp3', // 선택지를 고르거나 답을 입력했을 때
+    // 캐릭터 음성
+    mona: 'assets/sound/character_voice/mona.mp3',
+    mono: 'assets/sound/character_voice/mono.mp3',
+    appletree: 'assets/sound/character_voice/appletree.mp3',
+    well: 'assets/sound/character_voice/well.mp3',
+    spirit: 'assets/sound/character_voice/spirit.mp3',
+};
+
+const SOUND_SETTINGS = {
+    master: 0.8, // 전체 볼륨 (0 ~ 1)
+    voice: 0.55, // 대사 음성 볼륨
+    sfx: 0.8, // 효과음 볼륨
+    // 브금 볼륨: 모든 곡을 음성과 같은 크기로 맞춘 뒤 이 값을 곱함
+    // 0.32 ≈ -10dB = 귀로 듣기에 음성의 절반 정도 크기
+    bgm: 0.32,
+    bgmFade: 1000, // 곡이 바뀔 때 페이드 시간 (ms)
+    voiceGap: 75, // 음성 "다"가 최소 몇 ms 간격으로 날지 (작을수록 촘촘)
+    voicePitch: 0.06, // 음성 높낮이를 매번 살짝 다르게 (0이면 항상 같은 높이)
+    normalize: 0.5, // 파일마다 볼륨이 달라도 이 크기로 맞춰 줌 (0이면 끔)
+};
+
+// 옵션 화면에서 조절하는 볼륨 (0 ~ 1, 기본 1 = 100%). 브라우저에 기억해 둠
+const userVolume = { bgm: 1, voice: 1, sfx: 1 };
+try {
+    const saved = JSON.parse(localStorage.getItem('monasPaletteVolume') || 'null');
+    if (saved) Object.assign(userVolume, saved);
+} catch (err) {
+    /* 저장소를 못 쓰는 환경이면 기본값 */
+}
+function saveUserVolume() {
+    try {
+        localStorage.setItem('monasPaletteVolume', JSON.stringify(userVolume));
+    } catch (err) {
+        /* 무시 */
+    }
+}
+
+let audioCtx = null;
+let masterGain = null;
+let soundMuted = false;
+const soundData = {}; // 이름 → { buffer, start(앞쪽 무음 건너뛸 위치), gain(볼륨 보정) }
+let voiceSource = null; // 지금 나고 있는 음성 (다음 "다"가 나오면 끊고 새로 냄)
+let voiceSourceGain = null;
+let lastVoiceTime = 0;
+
+function initAudio() {
+    if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtx = new Ctx();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = soundMuted ? 0 : SOUND_SETTINGS.master;
+    masterGain.connect(audioCtx.destination);
+    if (bgmWanted) {
+        const name = bgmWanted;
+        setTimeout(() => {
+            if (bgmWanted === name) playBgm(name);
+        }, 0);
+    }
+
+    for (const name in SOUND_FILES) {
+        fetch(SOUND_FILES[name])
+            .then((res) => res.arrayBuffer())
+            .then((data) => audioCtx.decodeAudioData(data))
+            .then((buffer) => {
+                // mp3 앞부분의 짧은 무음을 찾아서 건너뜀 → 글자와 소리가 딱 맞게
+                const ch = buffer.getChannelData(0);
+                let peak = 0;
+                for (let i = 0; i < ch.length; i++) peak = Math.max(peak, Math.abs(ch[i]));
+                let first = 0;
+                while (first < ch.length && Math.abs(ch[first]) < peak * 0.05) first++;
+                const gain =
+                    SOUND_SETTINGS.normalize && peak > 0
+                        ? Math.min(4, SOUND_SETTINGS.normalize / peak)
+                        : 1;
+                soundData[name] = {
+                    buffer,
+                    start: Math.max(0, first / buffer.sampleRate - 0.005),
+                    gain,
+                };
+            })
+            .catch((err) => console.error('[소리 없음] 경로를 확인하세요:', SOUND_FILES[name], err));
+    }
+}
+
+function toggleMute() {
+    soundMuted = !soundMuted;
+    if (masterGain) masterGain.gain.value = soundMuted ? 0 : SOUND_SETTINGS.master;
+}
+
+// 효과음 한 번 재생
+function playSfx(name) {
+    const snd = soundData[name];
+    if (!audioCtx || !snd) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = snd.buffer;
+    const g = audioCtx.createGain();
+    g.gain.value = SOUND_SETTINGS.sfx * snd.gain * userVolume.sfx;
+    src.connect(g).connect(masterGain);
+    src.start(0, snd.start);
+}
+
+// 대사 음성 "다" 한 번 (앞의 "다"는 살짝 줄이며 끊음)
+// pitch: 1보다 크면 높게, volume: 1보다 작으면 작게
+function playVoice(name, pitch = 1, volume = 1) {
+    const snd = soundData[name] || soundData.text;
+    if (!audioCtx || !snd) return;
+    const now = audioCtx.currentTime;
+
+    if (voiceSource) {
+        voiceSourceGain.gain.setTargetAtTime(0, now, 0.01);
+        voiceSource.stop(now + 0.05);
+    }
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = snd.buffer;
+    src.playbackRate.value = pitch * (1 + (Math.random() * 2 - 1) * SOUND_SETTINGS.voicePitch);
+    const g = audioCtx.createGain();
+    g.gain.value = SOUND_SETTINGS.voice * snd.gain * volume * userVolume.voice;
+    src.connect(g).connect(masterGain);
+    src.start(now, snd.start);
+    voiceSource = src;
+    voiceSourceGain = g;
+}
+
+// 점으로 치는 글자 → 한 글자씩 천천히 나오고, 점마다 소리가 남
+const DOT_CHARS = '.…。';
+
+// 대사창에 새 글자가 보일 때마다 호출
+//   점: 점 하나마다 "다" (간격 상관없이)
+//   그 외 글자: 간격(voiceGap)을 지키며 "다다다"
+function voiceTick(line, newChars) {
+    // 공백만 새로 나온 경우는 소리 없음
+    if (!newChars.trim()) return;
+    const isDot = [...newChars].some((ch) => DOT_CHARS.includes(ch));
+    const now = performance.now();
+    if (!isDot && now - lastVoiceTime < SOUND_SETTINGS.voiceGap) return;
+    lastVoiceTime = now;
+    const v = getVoice(line);
+    playVoice(v.sound, v.pitch, v.volume);
+}
+
+// 누가 말하는지에 따라 어떤 음성을 쓸지 (story.js의 VOICES, 없으면 text)
+function getVoice(line) {
+    const v = line.name && VOICES[line.name];
+    if (!v) return { sound: 'text', pitch: 1, volume: 1 };
+    if (typeof v === 'string') return { sound: v, pitch: 1, volume: 1 };
+    return { sound: v.sound, pitch: v.pitch ?? 1, volume: v.volume ?? 1 };
+}
+
+// =====================================================
+// 브금 (BGM)
+// =====================================================
+// gainDb: 곡마다 원래 녹음 크기가 달라서, 모두 같은 크기로 들리게 맞추는 보정값 (미리 측정한 값)
+// loopStart / loopEnd: 곡 앞뒤의 무음을 빼고 이 구간을 끊김 없이 반복 (초)
+// ※ 곡 파일을 바꾸면 이 숫자도 다시 재야 해요. 모르겠으면 loopStart: 0, loopEnd: null (파일 전체 반복)
+const BGM_TRACKS = {
+    village: { src: 'assets/sound/bgm/village.mp3', gainDb: -0.8, loopStart: 0.028, loopEnd: 86.564 },
+    castle: { src: 'assets/sound/bgm/castle.mp3', gainDb: -5.0, loopStart: 1.075, loopEnd: 82.372 },
+    room1: { src: 'assets/sound/bgm/room1.mp3', gainDb: -6.8, loopStart: 1.066, loopEnd: 41.541 },
+    room2: { src: 'assets/sound/bgm/room2.mp3', gainDb: 3.2, loopStart: 0.607, loopEnd: 76.115 },
+    room3: { src: 'assets/sound/bgm/room3.mp3', gainDb: 9.4, loopStart: 0.906, loopEnd: 141.168 },
+    maintitle: { src: 'assets/sound/bgm/maintitle.mp3', gainDb: 9.2, loopStart: 0.102, loopEnd: 127.296 },
+    end: { src: 'assets/sound/bgm/end.mp3', gainDb: 4.9, loopStart: 0.026, loopEnd: 176.229 },
+    credit: { src: 'assets/sound/bgm/credit.mp3', gainDb: 1.9, loopStart: 0.151, loopEnd: 150.003 },
+    mona_room: { src: 'assets/sound/bgm/mona_room.mp3', gainDb: 5.2, loopStart: 0.026, loopEnd: 182.504 },
+};
+
+let bgmCurrent = null; // { name, audio, gain }
+let bgmWanted = null; // 소리가 켜지기 전(첫 키 입력 전)에 틀려고 했던 곡
+
+// 곡 틀기. 같은 곡이 이미 나오고 있으면 그대로 이어서 재생 (마을 → 길 → 성 앞)
+function playBgm(name, fadeMs = SOUND_SETTINGS.bgmFade) {
+    bgmWanted = name;
+    if (!audioCtx) return; // 첫 키 입력 때 initAudio가 다시 불러줌
+    if (bgmCurrent && bgmCurrent.name === name) return;
+
+    stopBgm(fadeMs);
+    bgmWanted = name;
+    const track = BGM_TRACKS[name];
+    if (!track) {
+        console.error('[브금 없음] BGM_TRACKS에 이 이름이 없어요:', name);
+        return;
+    }
+
+    const audio = new Audio(track.src);
+    audio.loop = true; // loopEnd가 없을 때를 대비한 기본 반복
+    audio.preload = 'auto';
+    const source = audioCtx.createMediaElementSource(audio);
+    const gain = audioCtx.createGain();
+    const target = bgmTargetGain(track);
+    const now = audioCtx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(target, now + fadeMs / 1000);
+    source.connect(gain).connect(masterGain);
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+    bgmCurrent = { name, audio, gain, track };
+}
+
+function bgmTargetGain(track) {
+    return SOUND_SETTINGS.bgm * Math.pow(10, (track.gainDb || 0) / 20) * userVolume.bgm;
+}
+
+// 옵션에서 브금 볼륨을 바꾸면 지금 나오는 곡에 바로 적용
+function applyBgmVolume() {
+    if (!bgmCurrent || !audioCtx) return;
+    const g = bgmCurrent.gain.gain;
+    g.cancelScheduledValues(audioCtx.currentTime);
+    g.setValueAtTime(bgmTargetGain(bgmCurrent.track), audioCtx.currentTime);
+}
+
+// 지금 곡을 fadeMs 동안 줄이고 멈춤
+function stopBgm(fadeMs = SOUND_SETTINGS.bgmFade) {
+    bgmWanted = null;
+    if (!bgmCurrent || !audioCtx) {
+        bgmCurrent = null;
+        return;
+    }
+    const { audio, gain } = bgmCurrent;
+    const now = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + fadeMs / 1000);
+    setTimeout(() => {
+        audio.pause();
+        audio.src = '';
+    }, fadeMs + 50);
+    bgmCurrent = null;
+}
+
+// 매 프레임: loopEnd에 닿으면 loopStart로 되돌려서 앞뒤 무음 없이 반복
+function updateBgmLoop() {
+    if (!bgmCurrent) return;
+    const { audio, track } = bgmCurrent;
+    if (track.loopEnd && audio.currentTime >= track.loopEnd) {
+        audio.currentTime = track.loopStart || 0;
+    }
+}
+
+// =====================================================
 // 키보드 입력 처리
 // =====================================================
 // e.code는 "키보드의 물리적 위치"라서 한글 입력 상태에서도 동작해요.
@@ -858,7 +1146,46 @@ const CONFIRM_KEYS = ['KeyZ', 'Space', 'Enter', 'NumpadEnter'];
 // 누르고 있는 방향키를 "누른 순서대로" 저장 → 마지막에 누른 키가 우선
 const heldDirKeys = [];
 
+// 글자 입력용 숨은 input 칸 (한글 입력기 등도 브라우저가 알아서 처리)
+const answerInput = document.createElement('input');
+answerInput.type = 'text';
+answerInput.autocomplete = 'off';
+answerInput.spellcheck = false;
+answerInput.maxLength = 30;
+Object.assign(answerInput.style, { position: 'fixed', left: '-1000px', top: '0', opacity: '0' });
+document.body.appendChild(answerInput);
+
+const textInput = { active: false, prompt: '', resolve: null };
+
+// 플레이어가 글자를 입력하고 Enter를 누를 때까지 기다림 → 입력한 글자를 돌려줌
+function askText(prompt) {
+    return new Promise((resolve) => {
+        textInput.prompt = prompt;
+        textInput.active = true;
+        textInput.resolve = resolve;
+        answerInput.value = '';
+        answerInput.focus();
+    });
+}
+
 window.addEventListener('keydown', (e) => {
+    initAudio(); // 첫 키 입력 때 소리 켜짐
+
+    if (textInput.active) {
+        if (document.activeElement !== answerInput) answerInput.focus();
+        // Enter로 제출 (한글 조합 중인 Enter는 무시), 빈 칸이면 무시
+        if (e.key === 'Enter' && !e.isComposing && answerInput.value.trim()) {
+            e.preventDefault();
+            textInput.active = false;
+            answerInput.blur();
+            const resolve = textInput.resolve;
+            textInput.resolve = null;
+            playSfx('click');
+            resolve(answerInput.value);
+        }
+        return; // 입력 중에는 Z / Space / 방향키 등이 게임 조작으로 쓰이지 않음
+    }
+
     keys[e.code] = true;
     if (!e.repeat) pressed.add(e.code);
 
@@ -871,6 +1198,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyG' && !e.repeat) {
         debugMask = !debugMask;
     }
+    if (e.code === 'KeyM' && !e.repeat) toggleMute();
 });
 
 window.addEventListener('keyup', (e) => {
@@ -885,6 +1213,34 @@ window.addEventListener('blur', () => {
     for (const key in keys) keys[key] = false;
     heldDirKeys.length = 0;
     pressed.clear();
+});
+
+// 마우스 (타이틀 메뉴 / 옵션 슬라이더용). 화면 좌표(768 x 768)로 바꿔서 저장
+const mouse = { x: -1, y: -1, down: false, clicked: false, moved: false };
+
+function toCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: ((e.clientX - rect.left) * canvas.width) / rect.width,
+        y: ((e.clientY - rect.top) * canvas.height) / rect.height,
+    };
+}
+canvas.addEventListener('mousemove', (e) => {
+    const p = toCanvasPos(e);
+    mouse.x = p.x;
+    mouse.y = p.y;
+    mouse.moved = true;
+});
+canvas.addEventListener('mousedown', (e) => {
+    initAudio();
+    const p = toCanvasPos(e);
+    mouse.x = p.x;
+    mouse.y = p.y;
+    mouse.down = true;
+    mouse.clicked = true;
+});
+window.addEventListener('mouseup', () => {
+    mouse.down = false;
 });
 
 function getInputDirection() {
@@ -981,7 +1337,8 @@ function checkPortals() {
         if (colorMatch && sideMatch) {
             // 잠긴 문: 들어가지 않고 대사만 (문에서 한 번 벗어나야 다시 나옴)
             let blockScript = null;
-            if (p.requires && !p.requires()) blockScript = p.lockedScript;
+            if (p.script) blockScript = p.script; // 맵 이동 대신 대사 (예: 모나의 방 나가기 확인)
+            else if (p.requires && !p.requires()) blockScript = p.lockedScript;
             else if (p.closedWhen && p.closedWhen()) blockScript = p.closedScript;
             if (blockScript) {
                 waitExitPortal = true;
@@ -1054,6 +1411,7 @@ async function tryInteract() {
 // → await showLine(...) 하면 플레이어가 Z로 넘길 때까지 기다렸다가 다음으로 진행
 
 const TEXT_SPEED = 0.6; // 틱마다 늘어나는 글자 수 (1이면 1초에 60자)
+const DOT_SPEED = 0.14; // 점(. …)이 나오는 속도 (약 0.12초에 점 하나)
 
 const dialog = {
     active: false, // Z 입력을 받는 중인지
@@ -1116,7 +1474,12 @@ function showPopup(lines) {
 function updateDialog() {
     const text = dialog.line.text;
     if (dialog.shown < text.length) {
-        dialog.shown = Math.min(text.length, dialog.shown + TEXT_SPEED);
+        const before = Math.floor(dialog.shown);
+        // 점은 천천히 (점 하나하나 소리가 들리도록)
+        const speed = DOT_CHARS.includes(text[before]) ? DOT_SPEED : TEXT_SPEED;
+        dialog.shown = Math.min(text.length, dialog.shown + speed);
+        const after = Math.floor(dialog.shown);
+        if (after > before) voiceTick(dialog.line, text.slice(before, after));
     }
     if (!confirmPressed()) return;
 
@@ -1133,11 +1496,17 @@ function updateDialog() {
 }
 
 function updateChoice() {
-    if (upPressed())
+    if (upPressed()) {
         choice.index = (choice.index - 1 + choice.options.length) % choice.options.length;
-    if (downPressed()) choice.index = (choice.index + 1) % choice.options.length;
+        playSfx('choose');
+    }
+    if (downPressed()) {
+        choice.index = (choice.index + 1) % choice.options.length;
+        playSfx('choose');
+    }
     if (!confirmPressed()) return;
 
+    playSfx('click');
     choice.active = false;
     const resolve = choice.resolve;
     choice.resolve = null;
@@ -1191,6 +1560,15 @@ async function runSteps(steps, token) {
             const next = SCRIPTS[step.run];
             if (!next) console.error('[대사 없음] SCRIPTS에 이 이름이 없어요:', step.run);
             else await runSteps(next, token);
+        } else if (step.sfx) {
+            // { sfx: 'pickup' } → 효과음 한 번 (기다리지 않고 바로 다음으로)
+            playSfx(step.sfx);
+        } else if (step.input) {
+            // { input: '안내 문구', check: (답) => 맞는지, then: [...], else: [...] }
+            dialog.line = null;
+            const answer = await askText(step.input);
+            const branch = step.check(answer) ? step.then : step.else;
+            if (branch) await runSteps(branch, token);
         } else if (step.if) {
             // { if: () => 조건, then: [...], else: [...] }
             const branch = step.if() ? step.then : step.else;
@@ -1218,6 +1596,7 @@ async function getPaint(stage) {
     await wait(500);
     flags.palette = stage;
     paletteBounceStart = performance.now();
+    playSfx('palette');
     await wait(1400);
 }
 
@@ -1238,12 +1617,18 @@ async function startNewGame() {
     const token = scriptToken;
     scriptsRunning++;
     try {
+        // 타이틀에서 START → 화면과 브금이 같이 어두워짐
+        stopBgm(800);
+        await fadeTo(1);
         resetFlags();
+        resetCutsceneState();
         preloadPortraits();
+        stopBgm(); // 오프닝 나레이션은 조용히 → 마을에 들어가면 마을 브금
         gameState = 'game';
         blackScreen = true;
         currentMapImg = null;
         maskReady = false;
+        fadeAlpha = 0; // 화면은 이미 검은색 (blackScreen) → 나레이션 대사창이 보이도록
 
         // 1) 검은 화면 + 나레이션
         await runScript(SCRIPTS.intro);
@@ -1268,20 +1653,191 @@ async function startNewGame() {
 
 async function goToTitle() {
     scriptToken++; // 진행 중이던 모든 스크립트 중단
+    textInput.active = false;
+    answerInput.blur();
     dialog.active = false;
     dialog.line = null;
     choice.active = false;
     popup.active = false;
 
+    stopBgm();
     await fadeTo(1);
     gameState = 'title';
+    titleMenu.mode = 'menu';
+    titleMenu.index = 0;
+    playBgm('maintitle');
     blackScreen = false;
     currentMapImg = null;
     currentMaskImg = null;
     maskReady = false;
     resetFlags();
+    resetCutsceneState();
     await wait(300);
     await fadeTo(0);
+}
+
+// 엔딩 컷신 등에서 바뀐 상태를 원래대로
+function resetCutsceneState() {
+    cameraOverride = null;
+    autoWalk.player = null;
+    autoWalk.follower = null;
+    follower.active = true;
+    follower.detached = false;
+    textInput.active = false;
+}
+
+// 엔딩 크레딧 (아직 없음 → 지금은 잠시 검은 화면 후 타이틀로)
+// =====================================================
+// 엔딩 크레딧
+// =====================================================
+// 왼쪽 검은 칸: 크레딧 글자가 천천히 올라감 (story.js의 CREDITS_TEXT)
+// 오른쪽: 컬러 맵 그림이 페이드되며 한 장씩 바뀜
+const CREDITS_UI = {
+    panelW: 324, // 왼쪽 검은 칸 너비 (그림은 그 오른쪽 444 x 768)
+    images: [1, 2, 3, 4, 5, 6, 7].map((n) => `assets/ending_credit/credit_${n}.png`),
+    slideSeconds: 4.5, // 그림 한 장이 보이는 시간
+    fadeSeconds: 1, // 그림이 바뀌는 페이드 시간
+    holdSeconds: 2.5, // 마지막 줄이 가운데 멈춘 뒤 기다리는 시간
+    headerFont: 'bold 26px sans-serif', // CAST 같은 제목 (목록보다 크게)
+    nameFont: '18px sans-serif', // 이름 목록
+    headerGap: 48, // 제목 다음 줄 간격
+    lineGap: 38, // 이름 줄 간격
+    blankGap: 44, // 빈 줄 간격
+};
+const creditImgs = CREDITS_UI.images.map((src) => getImage(src));
+
+const credits = {
+    t: 0, // 크레딧 시작 후 흐른 시간 (초)
+    running: false, // 화면이 다 밝아진 뒤부터 시간이 흐름
+    lines: [], // { text, kind, y }
+    lastY: 0, // 마지막 줄의 y (글자 덩어리 맨 위 기준)
+    resolve: null,
+    ending: false,
+};
+
+// CREDITS_TEXT를 줄마다 위치 계산
+function layoutCredits() {
+    let y = 0;
+    credits.lines = [];
+    for (const raw of CREDITS_TEXT) {
+        if (raw === '') {
+            y += CREDITS_UI.blankGap;
+            continue;
+        }
+        const isHeader = raw.startsWith('#');
+        credits.lines.push({ text: isHeader ? raw.slice(1).trim() : raw, kind: isHeader ? 'header' : 'name', y });
+        y += isHeader ? CREDITS_UI.headerGap : CREDITS_UI.lineGap;
+    }
+    credits.lastY = credits.lines.length ? credits.lines[credits.lines.length - 1].y : 0;
+}
+
+function creditsTotalSeconds() {
+    return CREDITS_UI.images.length * CREDITS_UI.slideSeconds;
+}
+
+// 엔딩 장면이 끝난 뒤 (화면은 이미 검은색) → 크레딧 → 타이틀
+async function endingCredits() {
+    const token = scriptToken;
+    layoutCredits();
+    credits.t = 0;
+    credits.running = false;
+    credits.ending = false;
+    dialog.line = null;
+    gameState = 'credits';
+    playBgm('credit', 1500);
+    await fadeTo(0, 0.03);
+    credits.running = true; // 첫 그림이 다 보인 상태에서 시간 시작
+    await new Promise((resolve) => (credits.resolve = resolve));
+
+    // 끝: 화면과 음악이 같이 천천히 사라짐
+    stopBgm(2500);
+    await fadeTo(1, 0.015);
+    await wait(800);
+    if (token !== scriptToken) return;
+
+    // 검은 화면 위 대사창으로 모나의 방 초대 (YES → 모나의 방 / NO → 타이틀)
+    gameState = 'game';
+    blackScreen = true;
+    currentMapImg = null;
+    maskReady = false;
+    resetCutsceneState();
+    fadeAlpha = 0;
+    await runScript(SCRIPTS.monaRoomInvite);
+}
+
+// 모나의 방으로 (모노는 침대에서 자고 있어서 따라오지 않음)
+async function enterMonaRoom() {
+    dialog.line = null;
+    follower.active = false;
+    playBgm('mona_room', 2000);
+    await loadMapAsync('mona_room', { spawnX: 256, spawnY: 276, spawnDir: 1 });
+    fadeAlpha = 1;
+    blackScreen = false;
+    await wait(300);
+    await fadeTo(0, 0.03);
+    await runMapEnterEvents('mona_room');
+}
+
+function updateCredits() {
+    if (credits.running) credits.t += 1 / 60;
+    const end = creditsTotalSeconds() + CREDITS_UI.holdSeconds;
+    if (!credits.ending && credits.t >= end) {
+        credits.ending = true;
+        const resolve = credits.resolve;
+        credits.resolve = null;
+        if (resolve) resolve();
+    }
+}
+
+function drawCredits() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const panel = CREDITS_UI.panelW;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    // ---- 오른쪽 그림 (페이드로 교체)
+    const slide = CREDITS_UI.slideSeconds;
+    const fade = CREDITS_UI.fadeSeconds;
+    const t = credits.t;
+    const count = creditImgs.length;
+    const idx = Math.min(count - 1, Math.floor(t / slide));
+    const drawSlide = (i, alpha) => {
+        const img = creditImgs[i];
+        if (!img || !img.complete || !img.naturalWidth || alpha <= 0) return;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.drawImage(img, panel, 0, W - panel, H);
+        ctx.globalAlpha = 1;
+    };
+    if (idx > 0) drawSlide(idx - 1, 1); // 이전 그림 위로
+    drawSlide(idx, idx === 0 ? 1 : (t - idx * slide) / fade); // 지금 그림이 서서히 나타남
+
+    // ---- 왼쪽 검은 칸 + 올라가는 글자
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, panel, H);
+
+    // 화면 아래에서 시작 → 마지막 그림이 끝날 때 마지막 줄이 세로 가운데에 멈춤
+    const progress = Math.min(1, t / creditsTotalSeconds());
+    const startY = H + 20;
+    const endY = H / 2 - credits.lastY;
+    const offset = startY + (endY - startY) * progress;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const line of credits.lines) {
+        const y = Math.round(offset + line.y);
+        if (y < -30 || y > H + 30) continue;
+        if (line.kind === 'header') {
+            ctx.font = CREDITS_UI.headerFont;
+            ctx.fillStyle = '#9a9a9a';
+        } else {
+            ctx.font = CREDITS_UI.nameFont;
+            ctx.fillStyle = '#ffffff';
+        }
+        ctx.fillText(line.text, panel / 2, y);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
 }
 
 // =====================================================
@@ -1319,6 +1875,90 @@ function getFrameRect(img, entity) {
 }
 
 // =====================================================
+// 자동 이동 (컷신용)
+// =====================================================
+// walkPlayer([{ x: 264 }, { y: 210 }], 1.5)  → 모나가 순서대로 걸어감 (모노는 평소처럼 따라옴)
+// walkFollowerAlone([{ y: 470 }], 3.5)        → 모노 혼자 걸어감 (모나를 더 이상 안 따라옴)
+// 좌표를 하나만 적으면 그 방향으로만 움직여요. 벽 판정은 무시해요.
+const autoWalk = { player: null, follower: null };
+
+function walkPlayer(points, speed = 1.5) {
+    return new Promise((resolve) => {
+        autoWalk.player = { points: [...points], speed, remainder: 0, resolve };
+    });
+}
+
+function walkFollowerAlone(points, speed = 3) {
+    follower.detached = true;
+    return new Promise((resolve) => {
+        autoWalk.follower = { points: [...points], speed, remainder: 0, resolve };
+    });
+}
+
+// 한 틱 동안 entity를 목표 지점 쪽으로 움직임. 1px 움직일 때마다 onStep 호출
+function stepWalk(entity, walk, onStep) {
+    walk.remainder += walk.speed;
+    let steps = Math.floor(walk.remainder);
+    walk.remainder -= steps;
+    let moved = false;
+
+    while (walk.points.length) {
+        const pt = walk.points[0];
+        const tx = pt.x ?? entity.x;
+        const ty = pt.y ?? entity.y;
+        if (entity.x === tx && entity.y === ty) {
+            walk.points.shift(); // 이 지점 도착 → 다음 지점으로
+            continue;
+        }
+        if (steps <= 0) break;
+        if (entity.x !== tx) {
+            entity.direction = tx > entity.x ? 3 : 2;
+            entity.x += Math.sign(tx - entity.x);
+        } else {
+            entity.direction = ty > entity.y ? 0 : 1;
+            entity.y += Math.sign(ty - entity.y);
+        }
+        moved = true;
+        steps--;
+        if (onStep) onStep();
+    }
+    return moved;
+}
+
+function updateAutoWalk() {
+    player.moving = false;
+    follower.moving = false;
+
+    if (autoWalk.player) {
+        const w = autoWalk.player;
+        player.moving = stepWalk(player, w, recordPlayerStep);
+        if (player.moving && !follower.detached) {
+            const target = playerHistory[0];
+            follower.moving = follower.x !== target.x || follower.y !== target.y;
+            follower.x = target.x;
+            follower.y = target.y;
+            follower.direction = target.direction;
+        }
+        if (!w.points.length) {
+            autoWalk.player = null;
+            w.resolve();
+        }
+    }
+
+    if (autoWalk.follower) {
+        const w = autoWalk.follower;
+        follower.moving = stepWalk(follower, w, null);
+        if (!w.points.length) {
+            autoWalk.follower = null;
+            w.resolve();
+        }
+    }
+
+    updateAnimation(player);
+    updateAnimation(follower);
+}
+
+// =====================================================
 // 업데이트 (항상 1초에 60번 실행됨)
 // =====================================================
 function stopWalking() {
@@ -1329,16 +1969,22 @@ function stopWalking() {
 }
 
 function update() {
-    // 타이틀 화면
-    if (gameState === 'title') {
-        if (confirmPressed() && fadeAlpha === 0) startNewGame();
-        return;
-    }
+    // 첫 화면 / 타이틀 / 종료 안내
+    if (gameState === 'boot') return updateBoot();
+    if (gameState === 'title') return updateTitle();
+    if (gameState === 'exit') return updateExitScreen();
+    if (gameState === 'credits') return updateCredits();
 
     // 대화 UI가 떠 있으면 그것만 처리
     if (popup.active) return (stopWalking(), updatePopup());
     if (choice.active) return (stopWalking(), updateChoice());
     if (dialog.active) return (stopWalking(), updateDialog());
+
+    // 글자 입력 중이면 아무것도 안 함 (입력은 숨은 input 칸이 받음)
+    if (textInput.active) return stopWalking();
+
+    // 컷신 자동 이동
+    if (autoWalk.player || autoWalk.follower) return updateAutoWalk();
 
     // 화면 전환 중 / 맵 로딩 중 / 컷신 진행 중이면 못 움직임
     if (isTransitioning || !maskReady || scriptsRunning > 0) {
@@ -1380,14 +2026,14 @@ function update() {
     player.moving = moved;
     follower.moving = false;
 
-    if (moved) {
+    if (moved && !follower.detached) {
         // 기록의 맨 앞 = 정확히 followGap 픽셀 전 모나 위치
         const target = playerHistory[0];
         follower.moving = follower.x !== target.x || follower.y !== target.y;
         follower.x = target.x;
         follower.y = target.y;
         follower.direction = target.direction;
-    } else {
+    } else if (!follower.detached) {
         // 제자리에서 방향만 바꿨을 때도 모노가 방향을 맞춰 바라보게 함
         follower.direction = player.direction;
     }
@@ -1596,6 +2242,30 @@ function drawPopup() {
     ctx.textBaseline = 'alphabetic';
 }
 
+// 글자 입력 창 (대사창 모양 + 입력한 글자 + 깜빡이는 커서)
+function drawTextInput() {
+    if (!textInput.active || !textboxImg.complete) return;
+
+    ctx.drawImage(textboxImg, TEXTBOX.x, TEXTBOX.y, TEXTBOX.w, TEXTBOX.h);
+    const left = TEXTBOX.textLeft;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#aaaaaa';
+    ctx.font = FONT_TEXT;
+    ctx.fillText(textInput.prompt, left, TEXTBOX.nameY);
+
+    ctx.fillStyle = '#ffffff';
+    const typed = '> ' + answerInput.value;
+    ctx.fillText(typed, left, TEXTBOX.textY + 4);
+    if (blinkOn()) {
+        const w = ctx.measureText(typed).width;
+        ctx.fillRect(left + w + 3, TEXTBOX.textY + 4, 12, 26);
+    }
+    ctx.fillStyle = '#888888';
+    ctx.font = '16px sans-serif';
+    ctx.fillText('Enter ↵', TEXTBOX.textRight - 70, TEXTBOX.arrowY);
+    ctx.textBaseline = 'alphabetic';
+}
+
 // 오른쪽 위 팔레트
 function drawPalette() {
     const src = PALETTE_IMAGES[flags.palette] || PALETTE_IMAGES.bw;
@@ -1627,18 +2297,305 @@ function drawPalette() {
     );
 }
 
-// 임시 타이틀 화면 (타이틀 그림이 생기면 여기를 바꾸면 돼요)
-function drawTitle() {
+// =====================================================
+// 첫 화면 → 타이틀 화면
+// =====================================================
+// 위치는 피그마 768 x 768 프레임에서 잰 값
+const TITLE_UI = {
+    background: 'assets/maintitle/maintitle.jpg', // 384x384 → 2배로 그림
+    optionBox: { src: 'assets/maintitle/title_option.png', x: 177, y: 346, w: 414, h: 418 },
+    // 게임 제목 자리 (피그마의 파란 상자)
+    // 제목 그림이 생기면 logo에 경로를 넣으면 이 상자 안에 그림이 들어가요. 없으면 글자로 표시
+    titleArea: { x: 86, y: 105, w: 596, h: 196 },
+    logo: null, // 예: 'assets/maintitle/title_logo.png'
+    titleText: "Mona's Palette",
+    // 메뉴 글자 / 하이라이트 위치
+    centerX: 384,
+    itemY: [513, 554, 595], // START, OPTION, EXIT 글자 가운데 높이
+    highlight: { x: 296, w: 176, h: 34 },
+    font: '24px sans-serif',
+};
+
+const TITLE_ITEMS = ['START', 'OPTION', 'EXIT'];
+const OPTION_ITEMS = [
+    { key: 'bgm', label: 'MUSIC' },
+    { key: 'voice', label: 'VOICE' },
+    { key: 'sfx', label: 'SOUND' },
+    { key: 'back', label: 'BACK' },
+];
+const OPTION_UI = {
+    rowY: [490, 528, 566, 612], // 각 줄 가운데 높이
+    labelX: 276,
+    barX: 360,
+    barW: 130,
+    font: '18px sans-serif',
+    // 옵션 화면의 하이라이트 / 클릭 범위 (슬라이더가 길어서 메뉴보다 넓게)
+    highlight: { x: 266, w: 236, h: 32 },
+};
+
+const titleMenu = {
+    mode: 'menu', // 'menu' | 'options'
+    index: 0,
+    dragging: null, // 마우스로 끌고 있는 슬라이더 key
+    busy: false, // START 연출 중
+};
+
+const titleBgImg = getImage(TITLE_UI.background);
+const titleBoxImg = getImage(TITLE_UI.optionBox.src);
+const titleLogoImg = TITLE_UI.logo ? getImage(TITLE_UI.logo) : null;
+
+// ---------- 첫 화면: Press any key ----------
+function anyInputPressed() {
+    return pressed.size > 0 || mouse.clicked;
+}
+
+async function bootToTitle() {
+    titleMenu.busy = true;
+    gameState = 'title';
+    titleMenu.mode = 'menu';
+    titleMenu.index = 0;
+    fadeAlpha = 1;
+    playBgm('maintitle', 1500);
+    await fadeTo(0, 0.03);
+    titleMenu.busy = false;
+}
+
+function updateBoot() {
+    if (anyInputPressed() && fadeAlpha === 0) bootToTitle();
+}
+
+function drawBoot() {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 천천히 숨쉬듯 깜빡
+    const a = 0.55 + 0.45 * Math.sin(performance.now() / 600);
+    ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+    ctx.font = FONT_UI;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Press any key to start', canvas.width / 2, canvas.height / 2);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
+// ---------- 타이틀 메뉴 ----------
+function menuItemAt(x, y, rowYs, h = TITLE_UI.highlight) {
+    for (let i = 0; i < rowYs.length; i++) {
+        if (x >= h.x && x <= h.x + h.w && Math.abs(y - rowYs[i]) <= h.h / 2) return i;
+    }
+    return -1;
+}
+
+function moveMenu(delta, count) {
+    titleMenu.index = (titleMenu.index + delta + count) % count;
+    playSfx('choose');
+}
+
+function updateTitle() {
+    if (titleMenu.busy || fadeAlpha > 0) return;
+    if (titleMenu.mode === 'options') return updateOptions();
+
+    // 마우스를 올리면 선택, 클릭하면 실행
+    const hover = menuItemAt(mouse.x, mouse.y, TITLE_UI.itemY);
+    if (mouse.moved && hover !== -1 && hover !== titleMenu.index) {
+        titleMenu.index = hover;
+        playSfx('choose');
+    }
+    if (upPressed()) moveMenu(-1, TITLE_ITEMS.length);
+    if (downPressed()) moveMenu(1, TITLE_ITEMS.length);
+
+    const clickedItem = mouse.clicked ? menuItemAt(mouse.x, mouse.y, TITLE_UI.itemY) : -1;
+    if (!confirmPressed() && clickedItem === -1) return;
+    if (clickedItem !== -1) titleMenu.index = clickedItem;
+
+    playSfx('click');
+    const item = TITLE_ITEMS[titleMenu.index];
+    if (item === 'START') {
+        titleMenu.busy = true;
+        startNewGame().finally(() => (titleMenu.busy = false));
+    } else if (item === 'OPTION') {
+        titleMenu.mode = 'options';
+        titleMenu.index = 0;
+    } else if (item === 'EXIT') {
+        exitGame();
+    }
+}
+
+// ---------- 옵션 (볼륨 슬라이더) ----------
+function sliderValueAt(x) {
+    return Math.max(0, Math.min(1, (x - OPTION_UI.barX) / OPTION_UI.barW));
+}
+
+function setVolume(key, value) {
+    userVolume[key] = Math.round(value * 100) / 100;
+    if (key === 'bgm') applyBgmVolume();
+    saveUserVolume();
+}
+
+// 볼륨을 바꿨을 때 들려주는 미리듣기 소리
+let lastPreview = 0;
+function previewVolume(key) {
+    const now = performance.now();
+    if (now - lastPreview < 120) return;
+    lastPreview = now;
+    if (key === 'voice') playVoice('mono', VOICES.Mono?.pitch ?? 1, VOICES.Mono?.volume ?? 1);
+    if (key === 'sfx') playSfx('choose');
+}
+
+function updateOptions() {
+    const rows = OPTION_UI.rowY;
+
+    // 마우스: 슬라이더를 누르고 끌면 조절, BACK 클릭하면 돌아감
+    if (mouse.clicked) {
+        const row = menuItemAt(mouse.x, mouse.y, rows, OPTION_UI.highlight);
+        if (row !== -1) {
+            titleMenu.index = row;
+            const item = OPTION_ITEMS[row];
+            if (item.key === 'back') {
+                playSfx('click');
+                titleMenu.mode = 'menu';
+                titleMenu.index = 1;
+                return;
+            }
+            titleMenu.dragging = item.key;
+        }
+    }
+    if (!mouse.down) titleMenu.dragging = null;
+    if (titleMenu.dragging && (mouse.moved || mouse.clicked)) {
+        setVolume(titleMenu.dragging, sliderValueAt(mouse.x));
+        previewVolume(titleMenu.dragging);
+    }
+    if (mouse.moved && !mouse.down) {
+        const hover = menuItemAt(mouse.x, mouse.y, rows, OPTION_UI.highlight);
+        if (hover !== -1 && hover !== titleMenu.index) {
+            titleMenu.index = hover;
+            playSfx('choose');
+        }
+    }
+
+    // 키보드: 위/아래로 줄 이동, 좌/우로 10%씩 조절
+    if (upPressed()) moveMenu(-1, OPTION_ITEMS.length);
+    if (downPressed()) moveMenu(1, OPTION_ITEMS.length);
+    const item = OPTION_ITEMS[titleMenu.index];
+    const left = pressed.has('ArrowLeft') || pressed.has('KeyA');
+    const right = pressed.has('ArrowRight') || pressed.has('KeyD');
+    if (item.key !== 'back' && (left || right)) {
+        setVolume(item.key, Math.max(0, Math.min(1, userVolume[item.key] + (right ? 0.1 : -0.1))));
+        previewVolume(item.key);
+    }
+
+    const back = pressed.has('Escape') || pressed.has('KeyX') || (item.key === 'back' && confirmPressed());
+    if (back) {
+        playSfx('click');
+        titleMenu.mode = 'menu';
+        titleMenu.index = 1;
+    }
+}
+
+// ---------- 종료 ----------
+// 브라우저는 사용자가 직접 연 탭을 스크립트로 닫지 못하게 막아 둬서,
+// 닫기에 실패하면 "이제 창을 닫아도 돼요" 안내를 보여줌
+async function exitGame() {
+    titleMenu.busy = true;
+    stopBgm(800);
+    await fadeTo(1);
+    window.close();
+    await wait(300);
+    gameState = 'exit';
+    await fadeTo(0);
+    titleMenu.busy = false;
+}
+
+function updateExitScreen() {
+    // 아무 키나 누르면 다시 타이틀로
+    if (anyInputPressed() && fadeAlpha === 0) bootToTitle();
+}
+
+function drawExitScreen() {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#ffffff';
+    ctx.font = FONT_UI;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.fillText("Mona's Palette", canvas.width / 2, canvas.height / 2 - 40);
-    if (blinkOn()) {
-        ctx.font = FONT_UI;
-        ctx.fillText('Press Z to Start', canvas.width / 2, canvas.height / 2 + 50);
+    ctx.fillText('Thank you for playing!', canvas.width / 2, canvas.height / 2 - 20);
+    ctx.fillStyle = '#888888';
+    ctx.font = '16px sans-serif';
+    ctx.fillText('You can close this tab now.', canvas.width / 2, canvas.height / 2 + 20);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
+// ---------- 타이틀 그리기 ----------
+// 선택된 줄: 반투명 흰색 막대가 깜빡깜빡
+function drawHighlight(y, h = TITLE_UI.highlight) {
+    const a = 0.28 + 0.14 * Math.sin(performance.now() / 180);
+    ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+    ctx.fillRect(h.x, Math.round(y - h.h / 2), h.w, h.h);
+}
+
+function drawTitleText() {
+    const t = TITLE_UI.titleArea;
+    if (titleLogoImg && titleLogoImg.complete && titleLogoImg.naturalWidth) {
+        ctx.drawImage(titleLogoImg, t.x, t.y, t.w, t.h);
+        return;
+    }
+    // 제목 그림이 없을 때 임시 글자
+    ctx.font = 'bold 64px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(40, 40, 50, 0.85)';
+    ctx.strokeText(TITLE_UI.titleText, t.x + t.w / 2, t.y + t.h / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(TITLE_UI.titleText, t.x + t.w / 2, t.y + t.h / 2);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
+function drawTitle() {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (titleBgImg.complete && titleBgImg.naturalWidth) {
+        ctx.drawImage(titleBgImg, 0, 0, canvas.width, canvas.height);
+    }
+    drawTitleText();
+
+    const box = TITLE_UI.optionBox;
+    if (titleBoxImg.complete && titleBoxImg.naturalWidth) {
+        ctx.drawImage(titleBoxImg, box.x, box.y, box.w, box.h);
+    }
+
+    ctx.textBaseline = 'middle';
+    if (titleMenu.mode === 'menu') {
+        drawHighlight(TITLE_UI.itemY[titleMenu.index]);
+        ctx.font = TITLE_UI.font;
+        ctx.textAlign = 'center';
+        TITLE_ITEMS.forEach((label, i) => {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, TITLE_UI.centerX, TITLE_UI.itemY[i] + 1);
+        });
+    } else {
+        drawHighlight(OPTION_UI.rowY[titleMenu.index], OPTION_UI.highlight);
+        ctx.font = OPTION_UI.font;
+        OPTION_ITEMS.forEach((item, i) => {
+            const y = OPTION_UI.rowY[i] + 1;
+            ctx.fillStyle = '#ffffff';
+            if (item.key === 'back') {
+                ctx.textAlign = 'center';
+                ctx.fillText(item.label, TITLE_UI.centerX, y);
+                return;
+            }
+            ctx.textAlign = 'left';
+            ctx.fillText(item.label, OPTION_UI.labelX, y);
+            // 슬라이더: 회색 줄 + 채워진 흰 줄 + 손잡이
+            const v = userVolume[item.key];
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.fillRect(OPTION_UI.barX, y - 2, OPTION_UI.barW, 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(OPTION_UI.barX, y - 2, OPTION_UI.barW * v, 4);
+            ctx.fillRect(Math.round(OPTION_UI.barX + OPTION_UI.barW * v - 4), y - 8, 8, 16);
+        });
     }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -1701,27 +2658,65 @@ function drawDebugInfo() {
 // =====================================================
 // 화면 그리기
 // =====================================================
-function drawWorld() {
-    ctx.save();
-    ctx.scale(ZOOM, ZOOM);
+// =====================================================
+// 카메라
+// =====================================================
+// 평소에는 플레이어를 따라가고, cameraOverride가 있으면 그 위치를 봄 (컷신용)
+let cameraOverride = null; // { x, y } = 화면 왼쪽 위가 볼 맵 좌표
 
-    // 카메라: 플레이어를 화면 가운데에 두되, 맵 밖은 안 보이게 고정
-    let camX = player.x + TILE_SIZE / 2 - VIEW_WIDTH / 2;
-    let camY = player.y + TILE_SIZE / 2 - VIEW_HEIGHT / 2;
-
+function clampCamera(camX, camY) {
     if (currentMapImg.naturalWidth <= VIEW_WIDTH) {
         camX = (currentMapImg.naturalWidth - VIEW_WIDTH) / 2;
     } else {
         camX = Math.max(0, Math.min(camX, currentMapImg.naturalWidth - VIEW_WIDTH));
     }
-
     if (currentMapImg.naturalHeight <= VIEW_HEIGHT) {
         camY = (currentMapImg.naturalHeight - VIEW_HEIGHT) / 2;
     } else {
         camY = Math.max(0, Math.min(camY, currentMapImg.naturalHeight - VIEW_HEIGHT));
     }
+    return { x: camX, y: camY };
+}
 
-    ctx.translate(-Math.floor(camX), -Math.floor(camY));
+function getCamera() {
+    if (cameraOverride) return clampCamera(cameraOverride.x, cameraOverride.y);
+    // 플레이어를 화면 가운데에 두되, 맵 밖은 안 보이게 고정
+    return clampCamera(
+        player.x + TILE_SIZE / 2 - VIEW_WIDTH / 2,
+        player.y + TILE_SIZE / 2 - VIEW_HEIGHT / 2
+    );
+}
+
+// 카메라를 맵의 targetY 높이까지 천천히 이동 (duration ms 동안)
+function panCamera(targetY, duration = 3000) {
+    const start = getCamera();
+    const end = clampCamera(start.x, targetY);
+    cameraOverride = { x: start.x, y: start.y };
+    return new Promise((resolve) => {
+        const t0 = performance.now();
+        const timer = setInterval(() => {
+            const t = Math.min(1, (performance.now() - t0) / duration);
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // 부드럽게 출발·정지
+            if (cameraOverride) cameraOverride.y = start.y + (end.y - start.y) * ease;
+            if (t >= 1) {
+                clearInterval(timer);
+                resolve();
+            }
+        }, 16);
+    });
+}
+
+// 카메라를 다시 플레이어 따라가기로
+function releaseCamera() {
+    cameraOverride = null;
+}
+
+function drawWorld() {
+    ctx.save();
+    ctx.scale(ZOOM, ZOOM);
+
+    const cam = getCamera();
+    ctx.translate(-Math.floor(cam.x), -Math.floor(cam.y));
 
     // 1. 맵
     ctx.drawImage(currentMapImg, 0, 0);
@@ -1735,7 +2730,7 @@ function drawWorld() {
     }
 
     // 3. 캐릭터 (Y좌표가 작은 쪽부터 그려서 앞뒤 겹침 처리)
-    const renderList = [{ img: playerImg, entity: player }];
+    const renderList = [{ img: getPlayerImg(), entity: player }];
     if (follower.active) {
         renderList.push({ img: followerImg, entity: follower });
     }
@@ -1753,8 +2748,14 @@ function drawWorld() {
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    if (gameState === 'title') {
+    if (gameState === 'boot') {
+        drawBoot();
+    } else if (gameState === 'title') {
         drawTitle();
+    } else if (gameState === 'exit') {
+        drawExitScreen();
+    } else if (gameState === 'credits') {
+        drawCredits();
     } else {
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1764,6 +2765,7 @@ function draw() {
         drawPopup();
         drawDialog();
         drawChoice();
+        drawTextInput();
     }
 
     // 암전(페이드)
@@ -1788,10 +2790,13 @@ function gameLoop(now) {
     while (accumulator >= STEP) {
         update();
         pressed.clear(); // "막 누른 키"는 한 틱에서만 유효
+        mouse.clicked = false;
+        mouse.moved = false;
         accumulator -= STEP;
     }
 
     draw();
+    updateBgmLoop();
     requestAnimationFrame(gameLoop);
 }
 
