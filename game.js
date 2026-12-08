@@ -38,6 +38,7 @@ let debugMask = false; // G키: 마스크 + 격자 + 좌표 표시
 // 폰트에 없는 글자(… ’ “ ” 한글 등)는 브라우저 기본 글꼴로 자동 대체돼요
 const FONT_FILES = {
     'MP General': 'assets/fonts/general/monochrome-Regular.ttf',
+    'MP Palette': 'assets/fonts/general/palette-Regular.ttf', // 메인 타이틀 제목
     'MP Mona': 'assets/fonts/character/mona-Regular.ttf',
     'MP Mono': 'assets/fonts/character/Mono-Regular.ttf',
     'MP AppleTree': 'assets/fonts/character/appletree-Regular.ttf',
@@ -2450,7 +2451,14 @@ const TITLE_UI = {
     // 제목 그림이 생기면 logo에 경로를 넣으면 이 상자 안에 그림이 들어가요. 없으면 글자로 표시
     titleArea: { x: 86, y: 105, w: 596, h: 196 },
     logo: null, // 예: 'assets/maintitle/title_logo.png'
-    titleText: "Mona's Palette",
+    // palette 폰트에는 ' 대신 ‘ 가 들어 있어서 ‘ 로 적음
+    titleText: 'Mona‘s PalettE', // 마지막 E는 대문자 (장식이 들어간 글자)
+    titleFont: 'MP Palette',
+    titleColor: '#c4c4c4', // 글자 색 (회색)
+    titleOutline: '#4a4a4a', // 테두리 색 (짙은 회색), 폰트 1픽셀 두께
+    titleMaxScale: 6, // 최대 배율 (폰트 1픽셀 = 화면 6픽셀)
+    titleMaxWidth: 736, // 제목이 넘지 않을 최대 너비 (화면 768에서 양옆 16px 여백)
+    titleFloat: { amplitude: 6, seconds: 3.2 }, // 둥둥: 위아래 움직임(px), 한 번 오르내리는 시간(초)
     // 메뉴 글자 / 하이라이트 위치
     centerX: 384,
     itemY: [513, 554, 595], // START, OPTION, EXIT 글자 가운데 높이
@@ -2677,23 +2685,100 @@ function drawHighlight(y, h = TITLE_UI.highlight) {
     ctx.fillRect(h.x, Math.round(y - h.h / 2), h.w, h.h);
 }
 
+// 제목 글자: palette 도트 폰트를 20px(폰트 1픽셀 = 1픽셀)로 그린 뒤
+// 흐린 가장자리를 없애고 정수배로 키워서 선명하게 그림 (그 외 효과 없음)
+let titleTextCache = null;
+
+function getTitleTextImage() {
+    const family = TITLE_UI.titleFont;
+    if (!document.fonts.check(`20px "${family}"`)) return null;
+    if (titleTextCache) return titleTextCache;
+
+    const c = document.createElement('canvas');
+    const cctx = c.getContext('2d');
+    const font = `20px "${family}", ${GENERAL_FONT}`;
+    const pad = 3; // 테두리가 들어갈 여백
+    cctx.font = font;
+    c.width = Math.ceil(cctx.measureText(TITLE_UI.titleText).width) + pad * 2;
+    c.height = 34;
+    cctx.font = font;
+    cctx.textBaseline = 'middle';
+    cctx.fillStyle = '#ffffff';
+    cctx.fillText(TITLE_UI.titleText, pad, 17);
+
+    // 1) 글자 픽셀만 남기기 (흐린 가장자리 제거)
+    const W = c.width;
+    const H = c.height;
+    const src = cctx.getImageData(0, 0, W, H).data;
+    const ink = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) ink[i] = src[i * 4 + 3] >= 110 ? 1 : 0;
+
+    // 2) 글자 둘레 1픽셀 = 테두리, 글자 = 회색으로 칠하기
+    const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    const fill = hex(TITLE_UI.titleColor);
+    const line = hex(TITLE_UI.titleOutline);
+    const out = cctx.createImageData(W, H);
+    const d = out.data;
+    let top = H;
+    let bottom = 0;
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            const i = y * W + x;
+            let color = null;
+            if (ink[i]) {
+                color = fill;
+            } else {
+                for (let dy = -1; dy <= 1 && !color; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const nx = x + dx;
+                        const ny = y + dy;
+                        if (nx >= 0 && ny >= 0 && nx < W && ny < H && ink[ny * W + nx]) {
+                            color = line;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!color) continue;
+            d[i * 4] = color[0];
+            d[i * 4 + 1] = color[1];
+            d[i * 4 + 2] = color[2];
+            d[i * 4 + 3] = 255;
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+        }
+    }
+    cctx.clearRect(0, 0, W, H);
+    cctx.putImageData(out, 0, 0);
+    titleTextCache = { canvas: c, top, bottom };
+    return titleTextCache;
+}
+
 function drawTitleText() {
     const t = TITLE_UI.titleArea;
     if (titleLogoImg && titleLogoImg.complete && titleLogoImg.naturalWidth) {
         ctx.drawImage(titleLogoImg, t.x, t.y, t.w, t.h);
         return;
     }
-    // 제목 그림이 없을 때 임시 글자
-    ctx.font = gfont(64, true);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(40, 40, 50, 0.85)';
-    ctx.strokeText(TITLE_UI.titleText, t.x + t.w / 2, t.y + t.h / 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(TITLE_UI.titleText, t.x + t.w / 2, t.y + t.h / 2);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
+    const text = getTitleTextImage();
+    if (!text) return; // 폰트를 불러오는 중
+
+    // 화면 너비(titleMaxWidth) 안에 들어가는 가장 큰 배율
+    // (정수가 아니라서 일부 픽셀이 1px 두꺼워질 수 있지만, 흐려지지는 않음)
+    const c = text.canvas;
+    const scale = Math.max(1, Math.min(TITLE_UI.titleMaxScale, TITLE_UI.titleMaxWidth / c.width));
+    const w = Math.round(c.width * scale);
+    const x = Math.round((canvas.width - w) / 2);
+
+    // 둥둥: 천천히 위아래로 (정수 픽셀로 움직여서 글자가 흐려지지 않게)
+    const f = TITLE_UI.titleFloat;
+    const wave = Math.sin((performance.now() / 1000 / f.seconds) * Math.PI * 2);
+    const floatY = Math.round(wave * f.amplitude);
+
+    // 글자 부분이 파란 상자 세로 가운데에 오게
+    const y = Math.round(t.y + t.h / 2 - ((text.top + text.bottom + 1) / 2) * scale) + floatY;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(c, x, y, w, Math.round(c.height * scale));
 }
 
 function drawTitle() {
