@@ -41,9 +41,9 @@
 //   pitch: 1 = 원래 높이, 1보다 크면 높게 / volume: 1 = 원래 크기, 1보다 작으면 작게
 const VOICES = {
     Mona: { sound: 'mona', pitch: 1.19, volume: 0.7 }, // 모노보다 아주 조금 낮은 높이
-    Mono: { sound: 'mono', pitch: 1.3, volume: 0.7 }, // 더 높게 (아기 같은 목소리)
+    MonO: { sound: 'mono', pitch: 1.3, volume: 0.7 }, // 더 높게 (아기 같은 목소리)
     'Apple Tree': 'appletree',
-    Well: 'well',
+    'The Well': 'well',
     Spirit: 'spirit',
 };
 
@@ -55,16 +55,16 @@ const SPEAKERS = {
         y: 303,
         w: 254,
         h: 465,
-        textX: 236,
+        textX: 248,
     },
-    Mono: {
+    MonO: {
         portrait: (paint) => `assets/character_standing/mono/mono_${paint}.png`,
         crop: { x: 232.8, y: 0, w: 227.5, h: 389.4 },
         x: 0,
         y: 400,
         w: 215,
         h: 368,
-        textX: 206,
+        textX: 218,
     },
 };
 
@@ -73,12 +73,12 @@ const SCRIPTS = {
     // 오프닝 (검은 화면에 대사창만)
     // ---------------------------------------------
     intro: [
-        '*Once upon a time …',
+        '*Once upon a time ...',
         '*There was a village.',
-        '*And a big storm came across the village.. and the flood overcame the “Castle of Pigment” as well.',
-        '*The “Castle of Paint” held the 3 main colors that kept the village colorful….',
+        '*And a big storm came across the village.. as the flood overcame the "Castle of Pigment" as well.',
+        '*The "Castle of Pigment" held the 3 main colors that kept the village colorful....',
         '*And now its all lost!',
-        '*The whole village became depressed… and so did two little friends….',
+        '*The whole village became depressed... and so did two little friends....',
     ],
 
     // ---------------------------------------------
@@ -87,39 +87,39 @@ const SCRIPTS = {
     tutorial: [{ popup: ['Press arrow keys to move', 'Use Z / space / enter to interact'] }],
 
     meetMono: [
-        'Mono: Hey There!',
-        '*……',
-        'Mono: Yeah, you!',
-        'Mono: NIce to meet you! I’m Mono, and this is Mona.',
-        'Mona: ……',
-        'Mono: Nah don’t worry, she’s not very talkative.',
-        "Mono: Anyway, I’m sure you’ve heard about what's going on.",
-        'Mono: The village is going crazy… it’s already been months now.',
-        'Mona: ……..',
-        'Mono: Everyone is depressed…and sad.',
-        'Mono: And people can’t do anything!',
-        'Mono: So as Mona.',
-        'Mona: ….',
-        'Mono: Mona said she can’t distinguish the color hues anymore when she paints',
-        'Mono: So it’s difficult for her to paint. She was really sad the other day.',
+        'MonO: Hey There!',
+        '*......',
+        'MonO: Yeah, you!',
+        "MonO: Nice to meet you! I'm Mono, and this is Mona.",
+        'Mona: ......',
+        "MonO: Nah don't worry, she's not very talkative.",
+        "MonO: Anyway, I'm sure you've heard about what's going on.",
+        "MonO: The village is going crazy... it's already been months now.",
+        'Mona: ........',
+        'MonO: Everyone is depressed...and sad.',
+        "MonO: And people can't do anything!",
+        'MonO: So as Mona.',
+        'Mona: ....',
+        "MonO: Mona said she can't distinguish the color hues anymore when she paints",
+        "MonO: So it's difficult for her to paint. She was really sad the other day.",
         'Mona: .....',
-        'Mono: That’s why Mona and I decided to try to gain back the colors.',
-        'Mono: It seems like we gotta try heading to the “Castle of Pigment.”',
-        'Mono: Wanna join us?',
+        "MonO: That's why Mona and I decided to try to gain back the colors.",
+        'MonO: It seems like we gotta try heading to the "Castle of Pigment."',
+        'MonO: Wanna join us?',
         {
             choice: [
                 {
                     text: 'YES',
                     then: [
-                        'Mono: Ok! Come along then ~',
-                        'Mono: We go straight up the village and the castle will show up.',
-                        'Mona: …….',
+                        'MonO: Ok! Come along then ~',
+                        'MonO: We go straight up the village and the castle will show up.',
+                        'Mona: .......',
                         { call: () => (flags.joined = true) },
                     ],
                 },
                 {
                     text: 'NO',
-                    then: ['Mono: Whaaattt? K bye then.', { call: () => goToTitle() }],
+                    then: ['MonO: Whaaattt? K bye then.', { call: () => goToTitle() }],
                 },
             ],
         },
@@ -129,43 +129,46 @@ const SCRIPTS = {
     // 마을 주민
     // ---------------------------------------------
     npc1: [
-        'Villager: I can’t figure out which bottle is ketchup or mustard..!!',
-        'Villager: I shouldn’t have taken the label off…..',
-        'Mono: Aw man.. that’s terrible.',
-        'Mono: As an absolute ketchup person, this is horrifying.',
-        'Mono: My favorite food in the world is ketchup!!',
-        'Mona: …..',
-        'Mono: Mona’s favorite is mayonnaise by the way.',
-        'Mona: ………',
+        "Villager: I can't figure out which bottle is ketchup or mustard..!!",
+        "Villager: I shouldn't have taken the label off.....",
+        "MonO: Aw man.. that's terrible.",
+        'MonO: As an absolute ketchup person, this is horrifying.',
+        'MonO: My favorite food in the world is ketchup!!',
+        'Mona: .....',
+        "MonO: Mona's favorite is mayonnaise by the way.",
+        'Mona: .........',
     ],
 
     npc2: [
-        'Villager: Im so…..depressed… My only photo of my friend...',
-        'Villager: It’s gone pale.....',
+        'Villager: Im so.....depressed... My only photo of my friend...',
+        "Villager: It's gone pale.....",
     ],
 
-    npc3: ['Villager: Noooo….. my favorite green shirt…'],
+    npc3: ['Villager: Noooo..... my favorite green shirt...'],
 
     // ---------------------------------------------
     // 2. Entrance 2 (성 앞)
     // ---------------------------------------------
     castleSign: [
-        'Mono: Hm? What’s this?',
+        "MonO: Hm? What's this?",
         "*The castle owner is currently gone for a vacation and won't come back for a year.",
-        'Mono: What an irresponsible being…',
-        'Mona: ……..',
+        'MonO: What an irresponsible being...',
+        'Mona: ........',
     ],
 
     // ---------------------------------------------
     // 3. Castle (들어가자마자, 처음 한 번만)
     // ---------------------------------------------
-    castleArrive: ['Mono: Whoa, what is this place?'],
+    castleArrive: ['MonO: Whoa, what is this place?'],
+
+    // room3에서 정령과 이야기하기 전에 보석을 지나 위로 가려고 할 때
+    spiritFirst: ['MonO: Hm.. should we talk to that thing first?'],
 
     // room1을 깨기 전에 room2 / room3 문으로 들어가려고 할 때
-    doorLocked: ['Mono: Hmm.. I feel like we should look somewhere else first.'],
+    doorLocked: ['MonO: Hmm.. I feel like we should look somewhere else first.'],
 
     // 이미 깬 방 문으로 다시 들어가려고 할 때
-    roomAlreadyDone: ["Mono: We've already looked in there!", "Mono: Let's get going, I'm hungry!"],
+    roomAlreadyDone: ["MonO: We've already looked in there!", "MonO: Let's get going, I'm hungry!"],
 
     // ---------------------------------------------
     // 4. Room 1 (사과나무)
@@ -180,21 +183,21 @@ const SCRIPTS = {
     ],
 
     appleTreeQuiz: [
-        'Apple Tree: Hello, children.….',
-        'Mono: Hi',
-        'Mona: …..',
+        'Apple Tree: Hello, children.....',
+        'MonO: Hi',
+        'Mona: .....',
         'Apple Tree: Welcome, to the garden of cherries..',
-        'Mono: What? Obviously, you’re an apple.',
-        'Mono: Why is it the garden of cherries?',
-        'Apple Tree: Shhh…..the castle owner mistook my apples for a very big cherry…',
-        'Mono: ....',
-        'Mona: ……',
-        'Apple Tree: Anyways…do you want an apple?',
-        'Mono: Oh sure thing! I was getting hungry.',
-        'Mono: Thanks, I’ll eat it later.',
-        'Mona: …..',
-        'Apple Tree: Now… I know why you are here…',
-        'Apple Tree: But to get what you want… you must answer my question.',
+        "MonO: What? Obviously, you're an apple.",
+        'MonO: Why is it the garden of cherries?',
+        'Apple Tree: Shhh.....the castle owner mistook my apples for a very big cherry...',
+        'MonO: ....',
+        'Mona: ......',
+        'Apple Tree: Anyways...do you want an apple?',
+        'MonO: Oh sure thing! I was getting hungry.',
+        "MonO: Thanks, I'll eat it later.",
+        'Mona: .....',
+        'Apple Tree: Now... I know why you are here...',
+        'Apple Tree: But to get what you want... you must answer my question.',
         'Apple Tree: Listen carefully.',
         'Apple Tree: There were four-teen apples on my branch. six fell off by the wind, two were eaten by the crow. Then a friendly farmer came along and picked 3 more.',
         'Apple Tree: How many apples are in this room right now, in total?',
@@ -210,27 +213,27 @@ const SCRIPTS = {
 
     // 정답 → 빨간 물감 획득
     appleTreeCorrect: [
-        'Apple Tree: Well, well….correct.',
+        'Apple Tree: Well, well....correct.',
         'Apple Tree: You can have this as a prize.',
         { sfx: 'pickup' }, // 물감 떨어지는 소리
         '*Something fell from the tree.',
-        'Mono: It’s a tube of red paint!',
-        'Mono: Let’s try adding it to the palette!',
+        "MonO: It's a tube of red paint!",
+        "MonO: Let's try adding it to the palette!",
         { call: () => (flags.room1Cleared = true) },
         { call: () => getPaint('red') }, // 대사창 닫힘 → 팔레트에 빨강 채워짐
         { call: () => changePaintStage('red') }, // 페이드 → room1_red + 일러스트 _red
-        'Mono: Yayyy! Mona’s scarf color is coming back!',
-        'Mona: ……',
-        'Mono: Hm? Me? Not much for me I guess..',
-        'Mono: Well, I’m not that great with red colors anyway, right?',
-        'Mono: Let’s go find the next paint tube!',
+        "MonO: Yayyy! Mona's scarf color is coming back!",
+        'Mona: ......',
+        'MonO: Hm? Me? Not much for me I guess..',
+        "MonO: Well, I'm not that great with red colors anyway, right?",
+        "MonO: Let's go find the next paint tube!",
     ],
 
     // 오답 → 독사과 엔딩 → 타이틀로
     appleTreeWrong: [
         "Apple Tree: Oh well well, I'm surprised...",
         'Apple Tree: Here take another apple.',
-        'Mono: Whoa, two apples! Hey Mona, you can have one.',
+        'MonO: Whoa, two apples! Hey Mona, you can have one.',
         'Mona: ......',
         'Mona: *crunch....*',
         { call: () => blackout() }, // 화면 페이드 아웃 → 검은 화면에 대사창만
@@ -244,7 +247,7 @@ const SCRIPTS = {
     // ---------------------------------------------
     // 5. Room 2 (우물)
     // ---------------------------------------------
-    room2Arrive: ['Mono: This place is gloomy…', 'Mona: …..'],
+    room2Arrive: ['MonO: This place is gloomy...', 'Mona: .....'],
 
     // 책장: 언제든 다시 읽을 수 있음
     bookshelf: [
@@ -267,8 +270,8 @@ const SCRIPTS = {
     ],
 
     wellQuiz: [
-        'Well: …..',
-        'Well: ……it feels..so dry…..',
+        'The Well: .....',
+        'The Well: ......it feels..so dry.....',
         '*Why did the well love the blue ivy?',
         {
             choice: [
@@ -284,55 +287,55 @@ const SCRIPTS = {
                     text: 'The ivy promised to take the well under the sky someday.',
                     then: [{ run: 'wellWrong' }],
                 },
-                { text: 'I’m not ready to answer.', then: [] }, // 그냥 대화 종료
+                { text: "I'm not ready to answer.", then: [] }, // 그냥 대화 종료
             ],
         },
     ],
 
     // 오답 (대본에 없어서 임시: 우물이 대답하지 않고 끝남 → 다시 도전 가능)
-    wellWrong: ['Well: …………'],
+    wellWrong: ['The Well: ............'],
 
     wellCorrect: [
-        'Well: ……..',
-        'Well: …………you’re..right..',
+        'The Well: ........',
+        "The Well: ............you're..right..",
         { sfx: 'pickup' }, // 물감 튀어나오는 소리
         '*Something spat out of the well.',
-        'Mona: ……',
-        'Mono: …oh! a paint tube!',
-        'Mono: This one is blue. Let’s add it to the palette!',
+        'Mona: ......',
+        'MonO: ...oh! a paint tube!',
+        "MonO: This one is blue. Let's add it to the palette!",
         { call: () => (flags.room2Cleared = true) },
         { call: () => getPaint('blue') }, // 대사창 닫힘 → 팔레트에 파랑 채워짐
         { call: () => changePaintStage('blue') }, // 페이드 → room2_blue + 일러스트 _blue
-        "Mono: Ah! It's so refreshing to see blue hues!!",
-        'Mono: Hey, don’t look at me like that. I know I still didn’t get much any color.',
-        'Mono: But who knows! For sure my turn will come once we get the last color.',
-        'Mono: Wait till you see what color my fur is!!.',
-        'Mona: …….',
-        "Mono: Let's move on now!",
+        "MonO: Ah! It's so refreshing to see blue hues!!",
+        "MonO: Hey, don't look at me like that. I know I still didn't get much any color.",
+        'MonO: But who knows! For sure my turn will come once we get the last color.',
+        'MonO: Wait till you see what color my fur is!!.',
+        'Mona: .......',
+        "MonO: Let's move on now!",
     ],
 
     // ---------------------------------------------
     // 6. Room 3 (보석 - 민들레 정령)
     // ---------------------------------------------
     spirit: [
-        'Spirit: Hey! I’m the spirit of dandelions.',
+        "Spirit: Hey! I'm the spirit of dandelions.",
         'Spirit: I know you came to find the last tube of paint.',
-        'Spirit: In order to gain it…. you must prove how much you know each other.',
-        'Mono: Whaaat?',
-        'Mono: So out of blue..',
-        'Mono: We just found blue paint by the way.',
-        'Mono: Heh.',
-        'Mona: …………….',
-        'Spirit: Uh….Well…',
-        'Spirit: I’ll ask you, over there.',
-        'Spirit: You must answer on your own…..',
-        'Spirit: Tell me… what is this chatty cat’s favorite food in the whole world?',
-        'Mono: What?!',
-        'Mono: Oh come on,',
-        'Mono: This should be a piece of cake after all the time we spent!',
+        'Spirit: In order to gain it.... you must prove how much you know each other.',
+        'MonO: Whaaat?',
+        'MonO: So out of blue..',
+        'MonO: We just found blue paint by the way.',
+        'MonO: Heh.',
+        'Mona: ................',
+        'Spirit: Uh....Well...',
+        "Spirit: I'll ask you, over there.",
+        'Spirit: You must answer on your own.....',
+        "Spirit: Tell me... what is this chatty cat's favorite food in the whole world?",
+        'MonO: What?!',
+        'MonO: Oh come on,',
+        'MonO: This should be a piece of cake after all the time we spent!',
         {
             // 글자 입력 → Enter. 앞뒤 공백 무시, 대소문자 상관없이 ketchup이면 정답
-            input: 'Type in answer…..',
+            input: 'Type in answer.....',
             check: (answer) => answer.trim().toLowerCase() === 'ketchup',
             then: [{ run: 'spiritCorrect' }],
             else: [{ run: 'spiritWrong' }],
@@ -341,24 +344,24 @@ const SCRIPTS = {
 
     // 오답 → 집으로 → 타이틀
     spiritWrong: [
-        'Spirit: Oh, dear…',
-        'Spirit: I don’t think you deserve the last hue…',
+        'Spirit: Oh, dear...',
+        "Spirit: I don't think you deserve the last hue...",
         'Spirit: I think you should go back home.',
         { call: () => blackout() },
-        '*And so everyone went back home without getting the last color…',
+        '*And so everyone went back home without getting the last color...',
         { call: () => goToTitle() },
     ],
 
     // 정답 → 마지막 물감 → 엔딩
     spiritCorrect: [
-        'Spirit: …',
+        'Spirit: ...',
         'Spirit: Well done!!',
-        'Mono: Yay!!!! I knew you’d get it!!',
-        'Mona: …..',
-        'Spirit: Here is the last tube of paint…..',
-        'Mono: Phew! Finally the last one!!',
-        'Mono: C’mon, let’s add it right away!!',
-        'Mona: …..',
+        "MonO: Yay!!!! I knew you'd get it!!",
+        'Mona: .....',
+        'Spirit: Here is the last tube of paint.....',
+        'MonO: Phew! Finally the last one!!',
+        "MonO: C'mon, let's add it right away!!",
+        'Mona: .....',
         { call: () => (flags.room3Cleared = true) },
         { call: () => getPaint('color') }, // 팔레트에 노랑 → 전부 컬러
         { call: () => changePaintStage('color') }, // 페이드 → room3_color + 일러스트 _color
@@ -374,38 +377,49 @@ const SCRIPTS = {
         { call: () => panCamera(0, 3500) }, // 화면이 천천히 맨 위(절벽)로
         { call: () => wait(500) },
         {
-            // 모나와 모노가 뒤늦게 절벽 끝까지 걸어옴 (보석을 피해 옆으로 돌아서)
+            // 화면 밖(아래) 길 가운데로 옮겨 둔 뒤 → 가운데로 곧장 걸어 올라옴 (모노는 뒤따라옴)
             call: () => {
-                const lane = player.x + 16 > 344 ? 404 : 264;
-                return walkPlayer([{ x: lane }, { y: 210 }, { x: 328 }], 1.5);
+                player.x = 328;
+                player.y = 420;
+                player.direction = 1;
+                resetFollowerPosition();
+                return walkPlayer([{ y: 210 }], 1.5);
             },
+        },
+        {
+            // 도착하면 모나는 살짝 왼쪽으로, 모노는 모나 옆으로 와서 나란히 섬
+            call: () =>
+                Promise.all([
+                    walkPlayer([{ x: 312 }], 1),
+                    walkFollowerAlone([{ x: 344 }, { y: 210 }], 1.5),
+                ]),
         },
         { call: () => wait(200) },
         // 절벽 끝에 도착하면 둘 다 뒤돌아 바다를 바라봄 (뒷모습)
         { call: () => ((player.direction = 1), (follower.direction = 1)) },
         { call: () => wait(400) },
-        'Mono: Look!!',
-        'Mono: The world has now regained color!!',
+        'MonO: Look!!',
+        'MonO: The world has now regained color!!',
         'Mona: ..............',
-        'Mono: Oh wow! The sky is looking nice, the water....',
-        'Mono: Hm? Where is my fur color?',
-        'Mono: What do you mean? I was always this shade.',
-        "Mono: Ah! I'm soooooooooo hungry.",
-        'Mono: I could have 20 plates of omurice. And ofcourse, with tons of ketchup!!!!',
-        "Mono: I'm going home RIGHT NOW~~~!!!!!!!!!!!",
+        'MonO: Oh wow! The sky is looking nice, the water....',
+        'MonO: Hm? Where is my fur color?',
+        'MonO: What do you mean? I was always this shade.',
+        "MonO: Ah! I'm soooooooooo hungry.",
+        'MonO: I could have 20 plates of omurice. And ofcourse, with tons of ketchup!!!!',
+        "MonO: I'm going home RIGHT NOW~~~!!!!!!!!!!!",
         { call: () => walkFollowerAlone([{ y: 480 }], 4) }, // 모노 혼자 재빨리 아래로 → 화면 밖
         { call: () => (follower.active = false) },
         'Mona: .......',
         'Mona: ...........',
         'Mona: .......You can come over too, if you want.',
         "Mona: I'll leave some for you.",
-        "Mono: Monaaaa I'm starving!!!!! Hurry!!!!!!!!!!!!",
+        "MonO: Monaaaa I'm starving!!!!! Hurry!!!!!!!!!!!!",
         'Mona: .....',
         'Mona: ...See you then.',
-        { call: () => walkPlayer([{ y: 480 }], 1) }, // 모나도 천천히 아래로 → 화면 밖
-        { call: () => wait(2500) },
-        { call: () => stopBgm(3500) }, // 브금도 같이 천천히 줄어듦
-        { call: () => fadeTo(1, 0.012) }, // 천천히 페이드 아웃
+        { call: () => void walkPlayer([{ y: 480 }], 1.2) }, // 모나도 아래로 걸어감 (기다리지 않고 바로 다음으로)
+        { call: () => wait(2500) }, // 모나가 걸어 내려가는 동안
+        { call: () => stopBgm(2500) }, // 브금과 화면이 같이 줄어듦
+        { call: () => fadeTo(1, 0.01) }, // 약 2.5초 동안 페이드 아웃 (대사 후 총 약 5초)
         { call: () => endingCredits() }, // 엔딩 크레딧 → 모나의 방 초대
     ],
 
@@ -424,7 +438,7 @@ const SCRIPTS = {
     ],
 
     monaRoomWelcome: [
-        '*This is Mona’s Room.',
+        "*This is Mona's Room.",
         '*You are welcomed to stay here as long as you want.',
         '*Once you leave the room, you cannot return unless you complete the story again.',
         '*Thank you, and please make yourself comfortable.',
@@ -444,15 +458,15 @@ const SCRIPTS = {
     fridge: ['*A mini fridge. There are some juice inside.'],
     ketchupShelf: ['*This shelf is filled with ketchup.'],
     mayoShelf: ['*This shelf is filled with mayonnaise.'],
-    monoToys: ['*These are Mono’s favorites.'],
-    monaBed: ['*Someone is snoring…..'],
+    monoToys: ["*These are Mono's favorites."],
+    monaBed: ['*Someone is snoring.....'],
 
     diary: [
         '*There is a diary.',
         '*Do you want to open it?',
         {
             choice: [
-                { text: 'YES', then: ['Mona: …….', '*Mona is intensely staring at you.'] },
+                { text: 'YES', then: ['Mona: .......', '*Mona is intensely staring at you.'] },
                 { text: 'NO', then: [] },
             ],
         },

@@ -31,10 +31,103 @@ fitCanvas();
 
 let debugMask = false; // G키: 마스크 + 격자 + 좌표 표시
 
-// 대화창 글꼴 (만들어 둔 폰트를 넣으면 여기만 바꾸면 돼요)
-const FONT_NAME = 'bold 30px sans-serif';
-const FONT_TEXT = '24px sans-serif';
-const FONT_UI = '22px sans-serif';
+// =====================================================
+// 폰트
+// =====================================================
+// general: 이름표를 뺀 모든 글자 / 캐릭터 폰트: 그 캐릭터 이름표에만 사용
+// 폰트에 없는 글자(… ’ “ ” 한글 등)는 브라우저 기본 글꼴로 자동 대체돼요
+const FONT_FILES = {
+    'MP General': 'assets/fonts/general/monochrome-Regular.ttf',
+    'MP Mona': 'assets/fonts/character/mona-Regular.ttf',
+    'MP Mono': 'assets/fonts/character/Mono-Regular.ttf',
+    'MP AppleTree': 'assets/fonts/character/appletree-Regular.ttf',
+    'MP Well': 'assets/fonts/character/well-Regular.ttf',
+    'MP Spirit': 'assets/fonts/character/spirit-Regular.ttf',
+};
+for (const family in FONT_FILES) {
+    const face = new FontFace(family, `url("${FONT_FILES[family]}")`);
+    face.load()
+        .then((f) => document.fonts.add(f))
+        .catch((err) => console.error('[폰트 없음] 경로를 확인하세요:', FONT_FILES[family], err));
+}
+
+const GENERAL_FONT = '"MP General", sans-serif';
+// "크기px" → 일반 폰트 문자열
+function gfont(size, bold = false) {
+    return `${bold ? 'bold ' : ''}${size}px ${GENERAL_FONT}`;
+}
+
+const FONT_NAME = gfont(30); // 이름표 (캐릭터 폰트가 없는 이름: Villager 등)
+const FONT_TEXT = gfont(24); // 대사
+const FONT_UI = gfont(22); // 선택지, 안내 패널 등
+
+// 캐릭터별 이름표 폰트 (story.js의 대사 이름과 같아야 함)
+// 이 폰트들은 도트 폰트라서, 20px(폰트 1픽셀 = 화면 1픽셀)로 그린 뒤
+// 반투명 테두리를 없애고 scale배로 키워서 그림 → 뿌옇지 않고 선명함
+//   scale: 이름표 크기 (2 = 40px, 정수일수록 가장 깔끔)
+const NAME_FONTS = {
+    Mona: { family: 'MP Mona', scale: 2 }, // 모나 폰트 글자가 원래 조금 작아서 살짝 크게
+    MonO: { family: 'MP Mono', scale: 2 },
+    'Apple Tree': { family: 'MP AppleTree', scale: 2 },
+    'The Well': { family: 'MP Well', scale: 2 },
+    Spirit: { family: 'MP Spirit', scale: 2 },
+};
+const NAME_BASE_SIZE = 20; // 캐릭터 폰트의 도트 1칸 = 20px 크기일 때 1픽셀
+const nameTagCache = new Map();
+
+// 이름표를 선명한 도트 이미지로 만들어 둠 (폰트가 다 불러와진 뒤 한 번만)
+function getNameTag(name) {
+    const cfg = NAME_FONTS[name];
+    if (!cfg) return null;
+    const loaded = document.fonts.check(`${NAME_BASE_SIZE}px "${cfg.family}"`);
+    const key = name + (loaded ? ':ok' : ':wait');
+    if (nameTagCache.has(key)) return nameTagCache.get(key);
+    if (!loaded) return null;
+
+    const c = document.createElement('canvas');
+    const cctx = c.getContext('2d');
+    const font = `${NAME_BASE_SIZE}px "${cfg.family}", ${GENERAL_FONT}`;
+    cctx.font = font;
+    const pad = 4;
+    c.width = Math.ceil(cctx.measureText(name).width) + pad * 2;
+    c.height = NAME_BASE_SIZE * 2 + pad * 2;
+    cctx.font = font;
+    cctx.textBaseline = 'top';
+    cctx.fillStyle = '#ffffff';
+    cctx.fillText(name, pad, pad);
+
+    // 반투명 픽셀 → 완전 흰색 / 완전 투명 (흐릿한 가장자리 제거)
+    const img = cctx.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const on = d[i + 3] >= 110;
+        d[i] = d[i + 1] = d[i + 2] = 255;
+        d[i + 3] = on ? 255 : 0;
+    }
+    cctx.putImageData(img, 0, 0);
+    const tag = { canvas: c, scale: cfg.scale, pad };
+    nameTagCache.set(key, tag);
+    return tag;
+}
+
+function drawNameTag(name, x, y) {
+    const tag = getNameTag(name);
+    if (!tag) {
+        ctx.font = FONT_NAME;
+        ctx.fillText(name, x, y);
+        return;
+    }
+    const w = Math.round(tag.canvas.width * tag.scale);
+    const h = Math.round(tag.canvas.height * tag.scale);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+        tag.canvas,
+        Math.round(x - tag.pad * tag.scale),
+        Math.round(y - tag.pad * tag.scale),
+        w,
+        h
+    );
+}
 
 // =====================================================
 // 스토리 진행 플래그
@@ -217,6 +310,9 @@ for (const key in PALETTE_IMAGES) getImage(PALETTE_IMAGES[key]);
 //   onEnd  = 대사가 끝난 뒤 실행할 일 (선택)
 //
 // [브금] bgm: 'village' → BGM_TRACKS 이름. 같은 곡이 이어지는 맵끼리는 끊기지 않음
+//
+// [보이지 않는 벽] barrier: { y: 636, when: () => 조건, script: 'scriptName' }
+//   조건이 true인 동안 발이 y보다 위로 못 가고 대사가 나옴 (room3 보석 앞)
 //
 // [자동 대사] firstEnter: 'scriptName' (처음 한 번) / onEnter: 'scriptName' (매번)
 //
@@ -456,6 +552,8 @@ const MAPS = {
             },
         ],
         events: [{ at: [344, 684], script: 'spirit' }], // 보석 (민들레 정령)
+        // 정령과 이야기하기 전에는 보석보다 위로 못 감
+        barrier: { y: 636, when: () => !flags.room3Cleared, script: 'spiritFirst' },
     },
     mona_room: {
         bgm: 'mona_room',
@@ -959,7 +1057,9 @@ function initAudio() {
                     gain,
                 };
             })
-            .catch((err) => console.error('[소리 없음] 경로를 확인하세요:', SOUND_FILES[name], err));
+            .catch((err) =>
+                console.error('[소리 없음] 경로를 확인하세요:', SOUND_FILES[name], err)
+            );
     }
 }
 
@@ -1035,15 +1135,30 @@ function getVoice(line) {
 // loopStart / loopEnd: 곡 앞뒤의 무음을 빼고 이 구간을 끊김 없이 반복 (초)
 // ※ 곡 파일을 바꾸면 이 숫자도 다시 재야 해요. 모르겠으면 loopStart: 0, loopEnd: null (파일 전체 반복)
 const BGM_TRACKS = {
-    village: { src: 'assets/sound/bgm/village.mp3', gainDb: -0.8, loopStart: 0.028, loopEnd: 86.564 },
+    village: {
+        src: 'assets/sound/bgm/village.mp3',
+        gainDb: -0.8,
+        loopStart: 0.028,
+        loopEnd: 86.564,
+    },
     castle: { src: 'assets/sound/bgm/castle.mp3', gainDb: -5.0, loopStart: 1.075, loopEnd: 82.372 },
     room1: { src: 'assets/sound/bgm/room1.mp3', gainDb: -6.8, loopStart: 1.066, loopEnd: 41.541 },
     room2: { src: 'assets/sound/bgm/room2.mp3', gainDb: 3.2, loopStart: 0.607, loopEnd: 76.115 },
     room3: { src: 'assets/sound/bgm/room3.mp3', gainDb: 9.4, loopStart: 0.906, loopEnd: 141.168 },
-    maintitle: { src: 'assets/sound/bgm/maintitle.mp3', gainDb: 9.2, loopStart: 0.102, loopEnd: 127.296 },
+    maintitle: {
+        src: 'assets/sound/bgm/maintitle.mp3',
+        gainDb: 9.2,
+        loopStart: 0.102,
+        loopEnd: 127.296,
+    },
     end: { src: 'assets/sound/bgm/end.mp3', gainDb: 4.9, loopStart: 0.026, loopEnd: 176.229 },
     credit: { src: 'assets/sound/bgm/credit.mp3', gainDb: 1.9, loopStart: 0.151, loopEnd: 150.003 },
-    mona_room: { src: 'assets/sound/bgm/mona_room.mp3', gainDb: 5.2, loopStart: 0.026, loopEnd: 182.504 },
+    mona_room: {
+        src: 'assets/sound/bgm/mona_room.mp3',
+        gainDb: 5.2,
+        loopStart: 0.026,
+        loopEnd: 182.504,
+    },
 };
 
 let bgmCurrent = null; // { name, audio, gain }
@@ -1292,6 +1407,24 @@ function canMoveTo(nextX, nextY) {
 }
 
 // =====================================================
+// 보이지 않는 벽 (조건부)
+// =====================================================
+// 맵에 barrier: { y, when: () => 조건, script } 가 있으면,
+// 조건이 true인 동안 발이 y보다 위로 못 가고 대사가 나옴 (살짝 뒤로 밀려남)
+function hitBarrier(nextY) {
+    const b = MAPS[currentMapKey]?.barrier;
+    if (!b || !b.when()) return false;
+    if (getFootBox(player.x, nextY).top >= b.y) return false;
+
+    // 막힘 → 대사 + 아래로 6px 밀어서 대사가 계속 반복되지 않게
+    player.y = b.y + 6 - (TILE_SIZE - 8);
+    recordPlayerStep();
+    stopWalking();
+    runScript(SCRIPTS[b.script] || []);
+    return true;
+}
+
+// =====================================================
 // 포탈 접촉 체크
 // =====================================================
 const PORTAL_COLORS = ['cyan', 'blue', 'red', 'yellow'];
@@ -1337,7 +1470,8 @@ function checkPortals() {
         if (colorMatch && sideMatch) {
             // 잠긴 문: 들어가지 않고 대사만 (문에서 한 번 벗어나야 다시 나옴)
             let blockScript = null;
-            if (p.script) blockScript = p.script; // 맵 이동 대신 대사 (예: 모나의 방 나가기 확인)
+            if (p.script)
+                blockScript = p.script; // 맵 이동 대신 대사 (예: 모나의 방 나가기 확인)
             else if (p.requires && !p.requires()) blockScript = p.lockedScript;
             else if (p.closedWhen && p.closedWhen()) blockScript = p.closedScript;
             if (blockScript) {
@@ -1698,8 +1832,9 @@ const CREDITS_UI = {
     slideSeconds: 4.5, // 그림 한 장이 보이는 시간
     fadeSeconds: 1, // 그림이 바뀌는 페이드 시간
     holdSeconds: 2.5, // 마지막 줄이 가운데 멈춘 뒤 기다리는 시간
-    headerFont: 'bold 26px sans-serif', // CAST 같은 제목 (목록보다 크게)
-    nameFont: '18px sans-serif', // 이름 목록
+    headerSize: 21, // CAST 같은 제목 (목록보다 조금 크게)
+    nameSize: 17, // 이름 목록
+    sideMargin: 36, // 검은 칸 양옆 여백 (글자가 그림에 붙지 않게, 넘치면 자동으로 작아짐)
     headerGap: 48, // 제목 다음 줄 간격
     lineGap: 38, // 이름 줄 간격
     blankGap: 44, // 빈 줄 간격
@@ -1725,7 +1860,11 @@ function layoutCredits() {
             continue;
         }
         const isHeader = raw.startsWith('#');
-        credits.lines.push({ text: isHeader ? raw.slice(1).trim() : raw, kind: isHeader ? 'header' : 'name', y });
+        credits.lines.push({
+            text: isHeader ? raw.slice(1).trim() : raw,
+            kind: isHeader ? 'header' : 'name',
+            y,
+        });
         y += isHeader ? CREDITS_UI.headerGap : CREDITS_UI.lineGap;
     }
     credits.lastY = credits.lines.length ? credits.lines[credits.lines.length - 1].y : 0;
@@ -1827,13 +1966,16 @@ function drawCredits() {
     for (const line of credits.lines) {
         const y = Math.round(offset + line.y);
         if (y < -30 || y > H + 30) continue;
-        if (line.kind === 'header') {
-            ctx.font = CREDITS_UI.headerFont;
-            ctx.fillStyle = '#9a9a9a';
-        } else {
-            ctx.font = CREDITS_UI.nameFont;
-            ctx.fillStyle = '#ffffff';
+        const isHeader = line.kind === 'header';
+        let size = isHeader ? CREDITS_UI.headerSize : CREDITS_UI.nameSize;
+        ctx.font = gfont(size, isHeader);
+        // 검은 칸 안쪽(양옆 여백 제외)에 들어가도록 너무 길면 글자 크기를 줄임
+        const maxW = panel - CREDITS_UI.sideMargin * 2;
+        while (size > 10 && ctx.measureText(line.text).width > maxW) {
+            size--;
+            ctx.font = gfont(size, isHeader);
         }
+        ctx.fillStyle = isHeader ? '#9a9a9a' : '#ffffff';
         ctx.fillText(line.text, panel / 2, y);
     }
     ctx.textAlign = 'left';
@@ -2015,6 +2157,7 @@ function update() {
         const vx = DIR_VECTORS[dir].x;
         const vy = DIR_VECTORS[dir].y;
         for (let i = 0; i < stepPx; i++) {
+            if (hitBarrier(player.y + vy)) break;
             if (!canMoveTo(player.x + vx, player.y + vy)) break;
             player.x += vx;
             player.y += vy;
@@ -2093,12 +2236,12 @@ const TEXTBOX = {
     w: 769,
     h: 323,
     // 글자 위치 (화면 좌표)
-    textLeft: 80, // 일러스트가 없을 때 (나레이션, NPC) 글자 시작 x
-    textRight: 694, // 글자가 넘지 않을 오른쪽 끝
-    nameY: 576, // 이름표 높이
-    textY: 616, // 대사 첫 줄 높이 (이름표 없으면 nameY부터 시작)
-    lineHeight: 34,
-    arrowY: 722, // ▼ 높이
+    textLeft: 98, // 일러스트가 없을 때 (나레이션, NPC) 글자 시작 x
+    textRight: 680, // 글자가 넘지 않을 오른쪽 끝
+    nameY: 584, // 이름표 높이
+    textY: 642, // 대사 첫 줄 높이 (이름표 없으면 nameY부터 시작)
+    lineHeight: 36,
+    arrowY: 728, // ▼ 높이
 };
 
 // 영어는 단어 단위로, 한국어/긴 단어는 글자 단위로 줄바꿈
@@ -2162,8 +2305,7 @@ function drawDialog() {
     // 이름표가 없으면 대사를 위로 올림
     let textY = TEXTBOX.textY;
     if (line.name) {
-        ctx.font = FONT_NAME;
-        ctx.fillText(line.name, left, TEXTBOX.nameY);
+        drawNameTag(line.name, left, TEXTBOX.nameY);
     } else {
         textY = TEXTBOX.nameY;
     }
@@ -2235,7 +2377,7 @@ function drawPopup() {
     });
     if (blinkOn()) {
         ctx.fillStyle = '#aaaaaa';
-        ctx.font = '14px sans-serif';
+        ctx.font = gfont(14);
         ctx.fillText('▼', canvas.width / 2, y + h - 20);
     }
     ctx.textAlign = 'left';
@@ -2261,7 +2403,7 @@ function drawTextInput() {
         ctx.fillRect(left + w + 3, TEXTBOX.textY + 4, 12, 26);
     }
     ctx.fillStyle = '#888888';
-    ctx.font = '16px sans-serif';
+    ctx.font = gfont(16);
     ctx.fillText('Enter ↵', TEXTBOX.textRight - 70, TEXTBOX.arrowY);
     ctx.textBaseline = 'alphabetic';
 }
@@ -2313,7 +2455,7 @@ const TITLE_UI = {
     centerX: 384,
     itemY: [513, 554, 595], // START, OPTION, EXIT 글자 가운데 높이
     highlight: { x: 296, w: 176, h: 34 },
-    font: '24px sans-serif',
+    font: gfont(24),
 };
 
 const TITLE_ITEMS = ['START', 'OPTION', 'EXIT'];
@@ -2328,7 +2470,7 @@ const OPTION_UI = {
     labelX: 276,
     barX: 360,
     barW: 130,
-    font: '18px sans-serif',
+    font: gfont(18),
     // 옵션 화면의 하이라이트 / 클릭 범위 (슬라이더가 길어서 메뉴보다 넓게)
     highlight: { x: 266, w: 236, h: 32 },
 };
@@ -2438,7 +2580,7 @@ function previewVolume(key) {
     const now = performance.now();
     if (now - lastPreview < 120) return;
     lastPreview = now;
-    if (key === 'voice') playVoice('mono', VOICES.Mono?.pitch ?? 1, VOICES.Mono?.volume ?? 1);
+    if (key === 'voice') playVoice('mono', VOICES.MonO?.pitch ?? 1, VOICES.MonO?.volume ?? 1);
     if (key === 'sfx') playSfx('choose');
 }
 
@@ -2484,7 +2626,8 @@ function updateOptions() {
         previewVolume(item.key);
     }
 
-    const back = pressed.has('Escape') || pressed.has('KeyX') || (item.key === 'back' && confirmPressed());
+    const back =
+        pressed.has('Escape') || pressed.has('KeyX') || (item.key === 'back' && confirmPressed());
     if (back) {
         playSfx('click');
         titleMenu.mode = 'menu';
@@ -2520,7 +2663,7 @@ function drawExitScreen() {
     ctx.textBaseline = 'middle';
     ctx.fillText('Thank you for playing!', canvas.width / 2, canvas.height / 2 - 20);
     ctx.fillStyle = '#888888';
-    ctx.font = '16px sans-serif';
+    ctx.font = gfont(16);
     ctx.fillText('You can close this tab now.', canvas.width / 2, canvas.height / 2 + 20);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -2541,7 +2684,7 @@ function drawTitleText() {
         return;
     }
     // 제목 그림이 없을 때 임시 글자
-    ctx.font = 'bold 64px serif';
+    ctx.font = gfont(64, true);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 6;
