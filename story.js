@@ -455,9 +455,39 @@ const SCRIPTS = {
         },
     ],
 
-    fridge: ['*A mini fridge. There are some juice inside.'],
-    ketchupShelf: ['*This shelf is filled with ketchup.'],
-    mayoShelf: ['*This shelf is filled with mayonnaise.'],
+    fridge: [
+        '*A fridge. There are some juice inside.',
+        '*And a note.',
+        "*I ate 27 plates of omurice. It's my new highest record. - Mono",
+        'Mona: ...why is he putting stuff inside the fridge.',
+    ],
+    ketchupShelf: ['*This shelf is filled with ketchup.', { run: 'haveSome' }],
+    mayoShelf: ['*This shelf is filled with mayonnaise.', { run: 'haveSome' }],
+
+    // 케첩·마요네즈 선반 공통: 먹을지 물어봄
+    haveSome: [
+        '*Would you like to have some?',
+        {
+            choice: [
+                {
+                    text: 'YES',
+                    then: [
+                        {
+                            // 대사창 잠시 닫고 → 팔레트 효과음 → 다시 대사창
+                            call: async () => {
+                                dialog.line = null;
+                                await wait(400);
+                                playSfx('palette');
+                                await wait(1200);
+                            },
+                        },
+                        '*You feel energized.',
+                    ],
+                },
+                { text: 'NO', then: [] },
+            ],
+        },
+    ],
     monoToys: ["*These are Mono's favorites."],
     monaBed: ['*Someone is snoring.....'],
 
